@@ -22,8 +22,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
   const [showFeedbackModal, setShowFeedbackModal] = useState(false)
   const [feedbackSent, setFeedbackSent] = useState(false)
   const [activeTxData, setActiveTxData] = useState<string | null>(null)
-  const [showEarnInfo, setShowEarnInfo] = useState(false)
-  const [showTierInfo, setShowTierInfo] = useState(false)
+  
   const [isGenerating, setIsGenerating] = useState(false)
   const prevPointsRef = useRef<number | null>(null)
   const ignoreNextTriggerRef = useRef(false)
@@ -260,7 +259,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
           
           <div className="flex bg-gray-900/5 backdrop-blur-md rounded-2xl p-1.5 w-full max-w-sm border border-black/5 shadow-inner">
              {[
-                { id: "wallet", icon: Gift, label: "Overview" },
+                { id: "wallet", icon: Gift, label: "Rewards" },
                 { id: "menu", icon: UtensilsCrossed, label: "Menu" },
                 { id: "history", icon: FileText, label: "Visits" }
              ].map(tab => {
@@ -310,7 +309,37 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
             )}
           </div>
 
-          {/* ─── TIER BADGE & PROGRESS ──────────────────────────────────────── (Moved to Hero Card) */}
+          {/* ─── TIER BADGE & PROGRESS ──────────────────────────────────────── */}
+          {currentTier && (
+            <div className="mb-4 bg-white/70 backdrop-blur-md border border-white rounded-2xl p-4 shadow-sm">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs font-black px-3 py-1 rounded-full ${currentTier.color} ${currentTier.textColor} shadow-sm`}>
+                    {TIER_ICON[currentTier.name] ?? "🏅"} {currentTier.name}
+                  </span>
+                  <span className="text-xs font-bold text-gray-500">
+                    {currentTier.multiplier > 1 ? `${currentTier.multiplier}× Points` : 'Base Rate'}
+                  </span>
+                </div>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{lifetimePoints.toLocaleString()} lifetime pts</p>
+              </div>
+              {nextTier ? (
+                <>
+                  <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-primary-400 to-primary-600 rounded-full transition-all duration-700"
+                      style={{ width: `${Math.min(100, ((lifetimePoints - currentTier.minPoints) / (nextTier.minPoints - currentTier.minPoints)) * 100)}%` }}
+                    />
+                  </div>
+                  <p className="text-[10px] font-bold text-gray-500 mt-1.5">
+                    <span className="text-primary-600">{pointsToNextTier.toLocaleString()} pts</span> to {TIER_ICON[nextTier.name] ?? "🏅"} {nextTier.name} ({nextTier.multiplier}×)
+                  </p>
+                </>
+              ) : (
+                <p className="text-[10px] font-black text-violet-600 mt-1">💎 You&apos;re at the highest tier! Max multiplier active.</p>
+              )}
+            </div>
+          )}
 
           {/* ─── MILESTONE STAMP CARD ───────────────────────────────────────── */}
           {milestoneInfo && milestoneInfo.milestoneEvery > 0 && (
@@ -404,190 +433,25 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
       <div className="px-6 pt-4">
           {activeTab === "wallet" && (
              <div className="animate-in slide-in-from-bottom-4 duration-300">
-                
-                {/* 3a. New Points Hero Card (Inspired by Ref 2) */}
-                <div className="bg-white rounded-[2rem] p-6 mb-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-gray-100 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-40 h-40 bg-primary-100 rounded-full blur-[60px] opacity-40 pointer-events-none -mr-10 -mt-10"></div>
-                    
-                    {/* Tier Badge */}
-                    {currentTier && (
-                       <div className="flex items-center justify-between mb-4">
-                          <button 
-                             onClick={() => setShowTierInfo(true)}
-                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full shadow-sm text-sm font-bold transition-transform active:scale-95 bg-white hover:bg-gray-50"
-                             style={{
-                               color: currentTier.color === '#64748b' ? '#334155' : currentTier.color,
-                               borderColor: `${currentTier.color}30`,
-                               borderWidth: '1px'
-                             }}
-                          >
-                             {TIER_ICON[currentTier.name] ?? "🏅"} {currentTier.name} Member
-                             <ChevronRight className="w-3 h-3 ml-1" />
-                          </button>
-                          <span className="text-[10px] font-bold text-primary-600/80 uppercase tracking-widest">{rule}</span>
-                       </div>
-                    )}
-
-                    {/* Name & Points */}
-                    <div className="mb-5 relative z-10">
-                       <p className="text-gray-500 font-bold text-sm mb-1">{data.membership?.user?.name || "Member"}</p>
-                       <div className="flex items-baseline gap-2">
-                          <h2 className="text-6xl font-black text-gray-900 tracking-tighter leading-none">
-                             {points.toLocaleString()}
-                          </h2>
-                          <span className="text-xl font-bold text-gray-500">pts</span>
-                       </div>
-                    </div>
-
-                    {/* Progress Bar */}
-                    {nextTier ? (
-                       <div className="mb-6">
-                           <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden mb-2">
-                             <div
-                               className="h-full rounded-full transition-all duration-1000 ease-out shadow-sm"
-                               style={{ 
-                                  width: `${Math.max(5, Math.min(100, ((lifetimePoints - currentTier?.minPoints) / (nextTier.minPoints - currentTier?.minPoints)) * 100))}%`,
-                                  backgroundColor: currentTier?.color || '#a855f7'
-                               }}
-                             />
-                           </div>
-                           <p className="text-xs font-bold text-gray-500 flex justify-between">
-                              <span><span className="text-gray-900">{pointsToNextTier.toLocaleString()}</span> points to <strong style={{color: nextTier.color}}>{nextTier.name}</strong></span>
-                              <span>{nextTier.multiplier}× Multiplier</span>
-                           </p>
-                       </div>
-                    ) : (
-                       <div className="mb-6 bg-primary-50 px-4 py-2 rounded-xl border border-primary-100 mb-6">
-                          <p className="text-xs font-black text-primary-700">💎 You're at the highest tier! Max multiplier active.</p>
-                       </div>
-                    )}
-
-                    {/* 3b. Two CTAs */}
-                    <div className="flex gap-3 pb-2 z-10 relative">
-                       <button 
-                           onClick={() => setShowEarnInfo(true)}
-                           className="flex-1 flex items-center justify-center py-3.5 px-4 rounded-full border-2 border-gray-100 text-gray-700 font-bold text-sm bg-white hover:bg-gray-50 transition-colors shadow-sm active:scale-95 whitespace-nowrap"
-                       >
-                           How to Earn
-                       </button>
-                       <button 
-                           onClick={() => document.getElementById('rewards-list')?.scrollIntoView({ behavior: 'smooth' })}
-                           className="flex-1 flex items-center justify-center py-3.5 px-4 rounded-full bg-primary-600 text-white font-bold text-sm hover:bg-primary-700 transition-colors shadow-md shadow-primary-500/20 active:scale-95 whitespace-nowrap"
-                       >
-                           Redeem Rewards
-                       </button>
-                    </div>
+                {/* Wallet Balance Hero Card */}
+                <div className="glass-card flex flex-col items-center justify-center text-center p-10 bg-gradient-to-b from-white to-white/60 relative overflow-hidden mb-8 shadow-md border-white">
+                   <div className="absolute top-0 right-0 w-32 h-32 bg-primary-300 rounded-full blur-[60px] opacity-20 pointer-events-none"></div>
+                   <p className="text-primary-600 font-bold uppercase tracking-[0.2em] text-[10px] mb-2 flex items-center gap-2">
+                       Available Balance
+                   </p>
+                   <h2 className="text-[5.5rem] font-black text-transparent bg-clip-text bg-gradient-to-br from-gray-900 via-primary-950 to-primary-700 tracking-tighter mb-2 leading-none drop-shadow-sm -ml-2">
+                       {points}
+                   </h2>
+                   {currentTier && currentTier.multiplier > 1 && (
+                     <p className="text-xs font-bold text-primary-600 bg-primary-50 px-3 py-1 rounded-full border border-primary-100">
+                       {TIER_ICON[currentTier.name]} Earning at {currentTier.multiplier}× this visit
+                     </p>
+                   )}
                 </div>
 
-                {/* Modals for Earn Info and Tier Info */}
-                {showEarnInfo && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-gray-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white rounded-[2rem] p-6 w-full max-w-sm shadow-xl relative animate-in zoom-in-95 duration-200">
-                       <button onClick={() => setShowEarnInfo(false)} className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition-colors">✕</button>
-                       <h3 className="text-xl font-black text-gray-900 mb-2">How to Earn</h3>
-                       <p className="text-gray-600 text-sm mb-6 leading-relaxed">It's simple to rack up points and unlock rewards!</p>
-                       
-                       <ul className="space-y-4 mb-6">
-                         <li className="flex items-start gap-3">
-                           <div className="w-8 h-8 rounded-full bg-primary-50 text-primary-500 flex items-center justify-center shrink-0">☕</div>
-                           <div>
-                             <p className="font-bold text-gray-900 text-sm">Pay your bill</p>
-                             <p className="text-xs text-gray-500 mt-0.5">Simply show your phone or give your number when paying. You earn {data.restaurant.pointsPerCurrencyUnit} points for every ₹{data.restaurant.currencyUnit} spent.</p>
-                           </div>
-                         </li>
-                         {data.restaurant.welcomeBonus > 0 && (
-                           <li className="flex items-start gap-3">
-                             <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">✨</div>
-                             <div>
-                               <p className="font-bold text-gray-900 text-sm">Welcome Bonus</p>
-                               <p className="text-xs text-gray-500 mt-0.5">You received {data.restaurant.welcomeBonus} bonus points just for joining this program!</p>
-                             </div>
-                           </li>
-                         )}
-                         <li className="flex items-start gap-3">
-                           <div className="w-8 h-8 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center shrink-0">⭐</div>
-                           <div>
-                             <p className="font-bold text-gray-900 text-sm">Rate your visits</p>
-                             <p className="text-xs text-gray-500 mt-0.5">Leave feedback on your past visits via the Visits tab to earn 10 bonus points.</p>
-                           </div>
-                         </li>
-                       </ul>
-                       <button onClick={() => setShowEarnInfo(false)} className="w-full btn-primary py-3">Got it!</button>
-                    </div>
-                  </div>
-                )}
-
-                {showTierInfo && tierInfo && (
-                  <div className="fixed inset-0 z-50 flex flex-col justify-end p-0 bg-gray-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white rounded-t-[2rem] p-6 w-full shadow-2xl relative animate-in slide-in-from-bottom-10 duration-300 max-h-[85vh] overflow-y-auto">
-                       <button onClick={() => setShowTierInfo(false)} className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition-colors">✕</button>
-                       <h3 className="text-2xl font-black text-gray-900 mb-1">Membership Tiers</h3>
-                       <p className="text-gray-500 text-sm mb-6">Earn more lifetime points to unlock better earning rates.</p>
-                       
-                       <div className="space-y-3 mb-8">
-                         {tierInfo.tiers.map((t: any, idx: number) => {
-                             const isCurrent = currentTier?.name === t.name;
-                             return (
-                                <div key={t.name} className={`p-4 rounded-2xl border-2 transition-all ${isCurrent ? 'border-primary-400 bg-primary-50/50 shadow-sm' : 'border-gray-100 bg-white'}`}>
-                                   <div className="flex items-center justify-between mb-2">
-                                     <div className="flex items-center gap-2">
-                                       <span className={`text-xs font-black px-2.5 py-1 rounded-full ${t.color} ${t.textColor} shadow-sm`}>
-                                         {TIER_ICON[t.name] ?? "🏅"} {t.name}
-                                       </span>
-                                       {isCurrent && <span className="text-[10px] font-bold text-primary-600 uppercase tracking-wider">Current Tier</span>}
-                                     </div>
-                                     <p className="font-bold text-gray-900 text-sm">{t.multiplier}× Earnings</p>
-                                   </div>
-                                   <p className="text-xs text-gray-500">
-                                     {idx === 0 ? "Entry level tier." : `Unlocks at ${t.minPoints.toLocaleString()} lifetime points.`}
-                                   </p>
-                                </div>
-                             )
-                         })}
-                       </div>
-                       
-                       <button onClick={() => setShowTierInfo(false)} className="w-full btn-primary py-3">Close</button>
-                    </div>
-                  </div>
-                )}
-
-                {/* 3c. Recent Points Activity */}
-                {historyDocs && historyDocs.length > 0 && (
-                   <div className="mb-8">
-                       <div className="flex items-end justify-between px-2 mb-4">
-                          <h3 className="text-lg font-bold text-gray-900 tracking-tight">Recent points gained</h3>
-                          <button 
-                              onClick={() => setActiveTab("history")}
-                              className="text-sm font-bold text-orange-600 hover:text-orange-700"
-                          >
-                              See all
-                          </button>
-                       </div>
-                       <div className="bg-white/60 backdrop-blur-md rounded-[2rem] p-4 shadow-sm border border-white">
-                           {historyDocs.slice(0, 3).map((tx, idx) => (
-                              <div key={tx.id} className={`flex items-center justify-between py-3 ${idx !== 0 ? 'border-t border-gray-100/50' : ''}`}>
-                                  <div className="flex items-center gap-3">
-                                      <div className={`w-10 h-10 rounded-full flex items-center justify-center text-lg shadow-sm border ${tx.type === 'BONUS' ? 'bg-amber-100/50 border-amber-200' : 'bg-primary-100/50 border-primary-200'}`}>
-                                          {tx.type === 'BONUS' ? '🎉' : '☕'}
-                                      </div>
-                                      <div>
-                                          <p className="font-extrabold text-gray-900 text-sm">{tx.type === 'BONUS' ? 'Feedback Bonus' : 'Coffee Purchase'}</p>
-                                          <p className="text-[10px] font-bold text-gray-400 mt-0.5">{new Date(tx.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
-                                      </div>
-                                  </div>
-                                  <div className="bg-orange-50 px-3 py-1 rounded-full border border-orange-100/50 flex items-center shadow-sm">
-                                      <span className="text-orange-500 text-[10px] mr-1">🪙</span>
-                                      <span className="font-bold text-orange-600 text-sm">+{tx.pointsAwarded} pts</span>
-                                  </div>
-                              </div>
-                           ))}
-                       </div>
-                   </div>
-                )}
-
                 {/* Rewards List */}
-                <h3 id="rewards-list" className="text-xl font-extrabold mb-5 text-gray-900 tracking-tight flex items-center px-1">
-                   Promotions and discounts
+                <h3 className="text-xl font-extrabold mb-5 text-gray-900 tracking-tight flex items-center">
+                   Unlock Rewards
                 </h3>
                 <div className="space-y-4 mb-4">
                   {data.rewards.map((reward: any) => {
