@@ -265,7 +265,7 @@ export default function CustomerProfilePage() {
             {seg?.percentiles && (
               <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
                 <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">Health Score breakdown</p>
-                <div className="grid grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div className={`rounded-xl p-4 border ${healthScoreBg(healthScore)} text-center`}>
                     <p className={`text-3xl font-black tabular-nums ${healthScoreColor(healthScore)}`}>{healthScore ?? "—"}</p>
                     <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mt-1">Overall</p>

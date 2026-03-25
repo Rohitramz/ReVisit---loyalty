@@ -13,6 +13,8 @@ import {
   Users,
   Settings,
   LogOut,
+  Menu,
+  X,
   ArrowUpRight,
   ArrowDownRight,
   Award,
@@ -267,6 +269,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
   const [activeTab, setActiveTab] = useState<"overview" | "feedback" | "customers" | "rewards" | "offers" | "program" | "messaging" | "competitors">("overview")
   const [dashboardData, setDashboardData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   // Customer list UX
   const [customerQuery, setCustomerQuery] = useState("")
@@ -828,7 +831,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
     <div className="min-h-screen bg-[#f3f4f6] flex text-gray-900 font-sans">
         
        {/* Sidebar Navigation */}
-       <aside className="w-64 bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0">
+       <aside className="hidden md:flex w-64 bg-white border-r border-gray-200 flex-col h-screen sticky top-0">
            <div className="p-6 border-b border-gray-100">
                <ReVisitLogo size="md" />
                <p className="text-xs text-gray-400 font-bold tracking-widest uppercase mt-4">Analytics Hub</p>
@@ -862,13 +865,74 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
            </nav>
        </aside>
 
+      {/* Mobile sidebar drawer */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-50 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        >
+          <div className="absolute inset-0 bg-gray-900/40 backdrop-blur-[2px]" />
+          <div
+            className="absolute left-0 top-0 h-full w-[82%] max-w-xs bg-white border-r border-gray-200 shadow-2xl p-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-2 mb-2">
+              <ReVisitLogo size="md" />
+              <button
+                type="button"
+                className="w-10 h-10 rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-center text-gray-700"
+                onClick={() => setSidebarOpen(false)}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <nav className="space-y-2 overflow-y-auto pr-1">
+              <button onClick={() => { setActiveTab("overview"); setSidebarOpen(false) }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'overview' ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
+                  <LayoutDashboard className="w-5 h-5" /> Overview
+              </button>
+              <button onClick={() => { setActiveTab("feedback"); setSidebarOpen(false) }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'feedback' ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
+                  <Star className="w-5 h-5" /> Feedback & Dishes
+              </button>
+              <button onClick={() => { setActiveTab("customers"); setSidebarOpen(false) }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'customers' ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
+                  <Users className="w-5 h-5" /> Customers
+              </button>
+              <button onClick={() => { setActiveTab("offers"); setSidebarOpen(false) }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'offers' ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
+                  <Sparkles className="w-5 h-5" /> Offers
+              </button>
+              <button onClick={() => { setActiveTab("program"); setSidebarOpen(false) }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'program' ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
+                  <SlidersHorizontal className="w-5 h-5" /> Program Builder
+              </button>
+              <button onClick={() => { setActiveTab("rewards"); setSidebarOpen(false) }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'rewards' ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
+                  <Award className="w-5 h-5" /> Rewards Manager
+              </button>
+              <button onClick={() => { setActiveTab("messaging"); setSidebarOpen(false) }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'messaging' ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
+                  <MessageSquare className="w-5 h-5" /> Messaging
+              </button>
+              <button onClick={() => { setActiveTab("competitors"); setSidebarOpen(false) }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'competitors' ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
+                  <BarChart2 className="w-5 h-5" /> Competitor Intel
+              </button>
+            </nav>
+          </div>
+        </div>
+      )}
+
        {/* Main Context Area */}
        <main className="flex-1 flex flex-col h-screen min-h-0 overflow-hidden">
            {/* Top Header */}
-           <header className="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-8 shrink-0">
+           <header className="h-16 md:h-20 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-8 shrink-0">
+               <div className="flex items-center gap-3">
+                   <button
+                     type="button"
+                     className="md:hidden w-10 h-10 rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-center text-gray-700"
+                     onClick={() => setSidebarOpen(true)}
+                   >
+                     <Menu className="w-5 h-5" />
+                   </button>
                <div>
                    <h2 className="text-2xl font-black tracking-tight">Manager Dashboard</h2>
                    <p className="text-sm text-gray-500 font-medium">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+               </div>
                </div>
                <div className="flex items-center gap-4">
                    <button onClick={handleLogout} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-red-500 hover:bg-red-50 border border-transparent hover:border-red-100 transition-colors">
@@ -881,7 +945,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
            </header>
            
            {/* Content Scroll Area */}
-           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-8 scroll-smooth">
+           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 md:p-8 scroll-smooth">
                <div className="max-w-6xl mx-auto">
                    
                    {activeTab === "overview" && dashboardData?.summary && (
@@ -1489,7 +1553,72 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                               </div>
                             </div>
 
-                            <div className="overflow-x-auto">
+                            {/* Mobile: card list */}
+                            <div className="md:hidden space-y-3">
+                              {(feedbackAnalytics.dishes ?? []).length === 0 ? (
+                                <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 p-6 text-center">
+                                  <p className="text-sm font-bold text-gray-600">No dish insights for this window yet.</p>
+                                </div>
+                              ) : (
+                                (feedbackAnalytics.dishes ?? []).map((d: any) => {
+                                  const status = d.status as string
+                                  const pill =
+                                    status === "Promote"
+                                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                      : status === "Needs attention"
+                                        ? "bg-red-50 text-red-700 border-red-200"
+                                        : status === "Mixed"
+                                          ? "bg-amber-50 text-amber-800 border-amber-200"
+                                          : status === "Monitor"
+                                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                                            : "bg-gray-50 text-gray-700 border-gray-200"
+
+                                  return (
+                                    <button
+                                      key={d.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setDishDetail(d)
+                                        setDishDetailOpen(true)
+                                      }}
+                                      className="w-full text-left rounded-2xl border border-gray-100 bg-white p-4 shadow-sm active:scale-[0.99] transition-transform"
+                                    >
+                                      <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                          <p className="font-black text-gray-900 truncate">{d.name}</p>
+                                          <p className="text-xs text-gray-500 font-bold mt-0.5 truncate">{d.category ?? "—"}</p>
+                                        </div>
+                                        <span className={`shrink-0 inline-flex items-center px-3 py-1 rounded-full border text-xs font-black ${pill}`}>
+                                          {status}
+                                        </span>
+                                      </div>
+
+                                      <div className="mt-3 grid grid-cols-3 gap-2">
+                                        <div className="bg-gray-50 border border-gray-100 rounded-xl p-2">
+                                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Mentions</p>
+                                          <p className="text-sm font-black text-gray-900 tabular-nums">{d.mentions ?? "—"}</p>
+                                        </div>
+                                        <div className="bg-gray-50 border border-gray-100 rounded-xl p-2">
+                                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Avg Food</p>
+                                          <p className="text-sm font-black text-gray-900 tabular-nums">{d.foodAvgWhenMentioned ?? "—"}</p>
+                                        </div>
+                                        <div className="bg-gray-50 border border-gray-100 rounded-xl p-2">
+                                          <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Δ Food</p>
+                                          <p className="text-sm font-black text-gray-900 tabular-nums">
+                                            {d.foodDeltaWhenMentioned == null ? "—" : `${d.foodDeltaWhenMentioned > 0 ? "+" : ""}${d.foodDeltaWhenMentioned}`}
+                                          </p>
+                                        </div>
+                                      </div>
+
+                                      <p className="mt-3 text-xs text-gray-700 font-bold line-clamp-2">{d.statusReason ?? "—"}</p>
+                                    </button>
+                                  )
+                                })
+                              )}
+                            </div>
+
+                            {/* Desktop: table */}
+                            <div className="hidden md:block overflow-x-auto">
                               <table className="w-full min-w-[860px] border-collapse text-left">
                                 <thead className="sticky top-0 z-10 bg-gray-50 text-gray-500 text-xs uppercase font-bold tracking-wider border-b border-gray-100">
                                   <tr>
@@ -2279,8 +2408,77 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                              </div>
                            )}
 
-                           <div className="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-x-auto">
-                             <table className="w-full text-left min-w-[820px] border-collapse">
+                          {/* Mobile: customer cards */}
+                          <div className="md:hidden space-y-3">
+                            {sortedSegmentationCustomers.length === 0 ? (
+                              <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 p-6 text-center">
+                                <p className="text-sm font-bold text-gray-600">No customers match your filters.</p>
+                              </div>
+                            ) : (
+                              sortedSegmentationCustomers.map((customer: Record<string, unknown>) => {
+                                const seg = String(customer.segment ?? "New")
+                                const hs = customer.healthScore as number | null
+                                const days = customer.daysSinceLastVisit as number | null | undefined
+                                const visitUi = lastPaidVisitDisplay(days)
+
+                                return (
+                                  <div key={String(customer.id)} className="rounded-2xl border border-gray-100 bg-white shadow-sm p-4">
+                                    <div className="flex items-start justify-between gap-3">
+                                      <div className="min-w-0">
+                                        <Link
+                                          href={`/dashboard/${restaurantId}/customers/${customer.id}`}
+                                          className="font-black text-gray-900 hover:text-primary-600 transition-colors truncate block"
+                                        >
+                                          {String(customer.name ?? "")}
+                                        </Link>
+                                        <p className="text-xs text-gray-500 font-medium tabular-nums truncate">{String(customer.phone ?? "")}</p>
+                                      </div>
+                                      <span className={`shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-2xl text-sm font-black ${healthScoreBg(hs)} ${healthScoreColor(hs)}`}>
+                                        {hs !== null ? hs : "—"}
+                                      </span>
+                                    </div>
+
+                                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                                      <SegmentBadge name={seg} />
+                                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border border-gray-200 bg-white text-gray-800">
+                                        {String(customer.tier ?? "—")}
+                                      </span>
+                                    </div>
+
+                                    <div className="mt-3 grid grid-cols-2 gap-2">
+                                      <div className="bg-gray-50 border border-gray-100 rounded-xl p-2">
+                                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Points</p>
+                                        <p className="text-sm font-black text-primary-700 tabular-nums">
+                                          {Number(customer.points ?? 0).toLocaleString()} <span className="text-xs font-bold text-gray-400">PTS</span>
+                                        </p>
+                                        <p className="text-[11px] text-gray-500 font-medium tabular-nums">
+                                          Lifetime {Number(customer.lifetimePoints ?? 0).toLocaleString()}
+                                        </p>
+                                      </div>
+                                      <div className="bg-gray-50 border border-gray-100 rounded-xl p-2">
+                                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Last visit</p>
+                                        <p className={`text-base font-black tabular-nums ${visitUi.className}`}>{visitUi.primary}</p>
+                                        {visitUi.sub && <p className="text-[11px] text-gray-400 font-medium mt-0.5">{visitUi.sub}</p>}
+                                      </div>
+                                    </div>
+
+                                    <div className="mt-3 flex items-center justify-end">
+                                      <Link
+                                        href={`/dashboard/${restaurantId}/customers/${customer.id}`}
+                                        className="inline-flex items-center gap-1 text-xs font-black text-primary-700 hover:text-primary-900"
+                                      >
+                                        Profile <ExternalLink className="w-3.5 h-3.5" />
+                                      </Link>
+                                    </div>
+                                  </div>
+                                )
+                              })
+                            )}
+                          </div>
+
+                          {/* Desktop: table */}
+                          <div className="hidden md:block rounded-2xl border border-gray-100 bg-white shadow-sm overflow-x-auto">
+                            <table className="w-full text-left min-w-[820px] border-collapse">
                                <thead className="sticky top-0 z-10 bg-gray-50 text-gray-500 text-xs uppercase font-bold tracking-wider border-b border-gray-100">
                                  <tr>
                                    <th className="px-5 py-3.5 align-bottom">Customer</th>

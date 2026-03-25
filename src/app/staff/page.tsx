@@ -184,7 +184,7 @@ export default function StaffPage() {
             </div>
           )}
           {status === "success" && awardResult && !awardResult.milestoneTrigger && (
-            <div className="mb-6 -mt-3 grid grid-cols-3 gap-3">
+            <div className="mb-6 -mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Tier info */}
               <div className="bg-white border border-gray-100 rounded-2xl p-3 text-center shadow-sm">
                 <p className="text-xl font-black">{TIER_ICON[awardResult.tier] ?? "🏅"}</p>
