@@ -1,11 +1,17 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { CheckCircle2, Gift, XCircle, Search, Trophy, PartyPopper } from "lucide-react"
 import { ReVisitLogo } from "@/components/ReVisitLogo"
 import { TIER_ICON } from "@/lib/tiers"
 
 export default function StaffPage() {
+  const [restaurantId, setRestaurantId] = useState("")
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const rid = new URLSearchParams(window.location.search).get("restaurantId") ?? ""
+    setRestaurantId(rid)
+  }, [])
   const [activeTab, setActiveTab] = useState<"award" | "redeem" | "offer">("award")
   const [phone, setPhone] = useState("")
   const [amount, setAmount] = useState("")
@@ -35,7 +41,7 @@ export default function StaffPage() {
       const res = await fetch("/api/staff/award", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, billAmount: parseFloat(amount) })
+        body: JSON.stringify({ phone, billAmount: parseFloat(amount), restaurantId: restaurantId || undefined })
       })
 
       const data = await res.json()
@@ -65,7 +71,7 @@ export default function StaffPage() {
       const res = await fetch("/api/staff/redeem", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ redemptionCode })
+        body: JSON.stringify({ redemptionCode, restaurantId: restaurantId || undefined })
       })
 
       const data = await res.json()
@@ -93,7 +99,11 @@ export default function StaffPage() {
       const res = await fetch("/api/staff/offer/redeem", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: offerCode, billAmount: offerBillAmount ? parseFloat(offerBillAmount) : undefined }),
+        body: JSON.stringify({
+          code: offerCode,
+          billAmount: offerBillAmount ? parseFloat(offerBillAmount) : undefined,
+          restaurantId: restaurantId || undefined,
+        }),
       })
 
       const data = await res.json()
@@ -124,6 +134,11 @@ export default function StaffPage() {
           <ReVisitLogo size="lg" showTagline={false} className="justify-center mb-2" />
           <p className="text-primary-600 font-bold text-sm tracking-wide">Staff Portal</p>
           <p className="text-gray-500 text-sm mt-1">Enter bill amounts or redeem valid rewards</p>
+          {restaurantId && (
+            <p className="text-[11px] font-bold text-primary-700 mt-2 bg-primary-100 inline-block px-3 py-1 rounded-full">
+              Restaurant scoped
+            </p>
+          )}
         </div>
 
         <div className="card shadow-primary-500/10 border-primary-100">

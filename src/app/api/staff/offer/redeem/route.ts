@@ -37,7 +37,7 @@ function staffHintForOffer(
 
 export async function POST(req: Request) {
   try {
-    const { code, billAmount } = await req.json()
+    const { code, billAmount, restaurantId } = await req.json()
 
     if (!code) {
       return NextResponse.json({ success: false, error: "Invalid code" }, { status: 400 })
@@ -50,6 +50,9 @@ export async function POST(req: Request) {
 
     if (!redemption) {
       return NextResponse.json({ success: false, error: "Invalid offer code." }, { status: 404 })
+    }
+    if (restaurantId && redemption.restaurantId !== restaurantId) {
+      return NextResponse.json({ success: false, error: "This code belongs to a different restaurant." }, { status: 400 })
     }
 
     if (redemption.status === "COMPLETED") {

@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma'
 
 export async function POST(req: Request) {
   try {
-    const { redemptionCode } = await req.json()
+    const { redemptionCode, restaurantId } = await req.json()
 
     if (!redemptionCode) {
       return NextResponse.json({ error: "Invalid code" }, { status: 400 })
@@ -20,6 +20,9 @@ export async function POST(req: Request) {
 
     if (!redemption) {
       return NextResponse.json({ error: "Invalid redemption code." }, { status: 404 })
+    }
+    if (restaurantId && redemption.membership.restaurantId !== restaurantId) {
+      return NextResponse.json({ error: "This code belongs to a different restaurant." }, { status: 400 })
     }
 
     if (redemption.status === "COMPLETED") {
