@@ -240,20 +240,21 @@ export async function GET(req: Request) {
       }
     }
 
-    // Owner-configurable feedback bonuses (may not exist in generated Prisma types yet).
-    const feedbackBonusRows = (await prisma.$queryRaw<
-      Array<{ normalFeedbackBonusPoints: number | null; enhancedFeedbackBonusPoints: number | null }>
-    >`
-      SELECT 
-        normalFeedbackBonusPoints as normalFeedbackBonusPoints,
-        enhancedFeedbackBonusPoints as enhancedFeedbackBonusPoints
-      FROM Restaurant
-      WHERE id = ${restaurant.id}
-    `) as any
-
-    const feedbackBonus = feedbackBonusRows?.[0] ?? { normalFeedbackBonusPoints: 10, enhancedFeedbackBonusPoints: 15 }
-    ;(restaurant as any).normalFeedbackBonusPoints = feedbackBonus.normalFeedbackBonusPoints ?? 10
-    ;(restaurant as any).enhancedFeedbackBonusPoints = feedbackBonus.enhancedFeedbackBonusPoints ?? 15
+    // Read owner-configured feedback bonuses from Prisma model directly.
+    let feedbackBonus: { normalFeedbackBonusPoints: number; enhancedFeedbackBonusPoints: number } | null = null
+    try {
+      feedbackBonus = await prisma.restaurant.findUnique({
+        where: { id: restaurant.id },
+        select: {
+          normalFeedbackBonusPoints: true,
+          enhancedFeedbackBonusPoints: true,
+        },
+      })
+    } catch {
+      feedbackBonus = null
+    }
+    ;(restaurant as any).normalFeedbackBonusPoints = feedbackBonus?.normalFeedbackBonusPoints ?? 10
+    ;(restaurant as any).enhancedFeedbackBonusPoints = feedbackBonus?.enhancedFeedbackBonusPoints ?? 15
 
     return NextResponse.json({ 
       success: true, 

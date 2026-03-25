@@ -12,19 +12,33 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const { searchParams } = new URL(request.url)
     const pin = searchParams.get("pin")
 
-    const restaurant = await prisma.restaurant.findUnique({ where: { id: restaurantId } })
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+      select: { id: true, dashboardPin: true },
+    })
     if (!restaurant) return NextResponse.json({ success: false, error: "Restaurant not found" }, { status: 404 })
-    if (!pin || pin !== (restaurant as any).dashboardPin) return NextResponse.json({ success: false, error: "Incorrect PIN." }, { status: 401 })
+    if (!pin || pin !== restaurant.dashboardPin) {
+      return NextResponse.json({ success: false, error: "Incorrect PIN." }, { status: 401 })
+    }
 
-    const rows = (await prisma.$queryRaw<Settings[]>`
-      SELECT 
-        normalFeedbackBonusPoints as normalFeedbackBonusPoints,
-        enhancedFeedbackBonusPoints as enhancedFeedbackBonusPoints
-      FROM Restaurant
-      WHERE id = ${restaurantId}
-    `) as unknown as Settings[]
+    let settingsRow: { normalFeedbackBonusPoints: number; enhancedFeedbackBonusPoints: number } | null = null
+    try {
+      settingsRow = await prisma.restaurant.findUnique({
+        where: { id: restaurantId },
+        select: {
+          normalFeedbackBonusPoints: true,
+          enhancedFeedbackBonusPoints: true,
+        },
+      })
+    } catch {
+      // If the DB schema is behind (missing columns), keep dashboard usable with defaults.
+      settingsRow = null
+    }
 
-    const settings = rows?.[0] ?? { normalFeedbackBonusPoints: 10, enhancedFeedbackBonusPoints: 15 }
+    const settings: Settings = {
+      normalFeedbackBonusPoints: settingsRow?.normalFeedbackBonusPoints ?? 10,
+      enhancedFeedbackBonusPoints: settingsRow?.enhancedFeedbackBonusPoints ?? 15,
+    }
     return NextResponse.json({ success: true, settings })
   } catch (e: any) {
     console.error("feedback-settings GET error:", e)
@@ -38,9 +52,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const { searchParams } = new URL(request.url)
     const pin = searchParams.get("pin")
 
-    const restaurant = await prisma.restaurant.findUnique({ where: { id: restaurantId } })
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+      select: { id: true, dashboardPin: true },
+    })
     if (!restaurant) return NextResponse.json({ success: false, error: "Restaurant not found" }, { status: 404 })
-    if (!pin || pin !== (restaurant as any).dashboardPin) return NextResponse.json({ success: false, error: "Incorrect PIN." }, { status: 401 })
+    if (!pin || pin !== restaurant.dashboardPin) {
+      return NextResponse.json({ success: false, error: "Incorrect PIN." }, { status: 401 })
+    }
 
     const body = await request.json()
     const normalFeedbackBonusPoints = Number(body?.normalFeedbackBonusPoints)
@@ -54,13 +73,23 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const safeNormal = Math.max(0, Math.round(normalFeedbackBonusPoints))
     const safeEnhanced = Math.max(0, Math.round(enhancedFeedbackBonusPoints))
 
-    await prisma.$executeRaw`
-      UPDATE Restaurant
-      SET
-        normalFeedbackBonusPoints = ${safeNormal},
-        enhancedFeedbackBonusPoints = ${safeEnhanced}
-      WHERE id = ${restaurantId}
-    `
+    try {
+      await prisma.restaurant.update({
+        where: { id: restaurantId },
+        data: {
+          normalFeedbackBonusPoints: safeNormal,
+          enhancedFeedbackBonusPoints: safeEnhanced,
+        },
+      })
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Unable to save feedback settings. Please run database migrations and redeploy.",
+        },
+        { status: 500 }
+      )
+    }
 
     return NextResponse.json({
       success: true,

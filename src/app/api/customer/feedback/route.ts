@@ -80,18 +80,21 @@ export async function POST(request: Request) {
       })
     }
 
-    // Owner-configurable bonuses for normal vs enhanced feedback.
-    // We do raw SQL so we don't depend on Prisma client regeneration.
-    const rows = (await prisma.$queryRaw<
-      Array<{ normalFeedbackBonusPoints: number | null; enhancedFeedbackBonusPoints: number | null }>
-    >`
-      SELECT normalFeedbackBonusPoints, enhancedFeedbackBonusPoints
-      FROM Restaurant
-      WHERE id = ${restaurantId}
-    `) as any
+    let restaurantBonusConfig: { normalFeedbackBonusPoints: number; enhancedFeedbackBonusPoints: number } | null = null
+    try {
+      restaurantBonusConfig = await prisma.restaurant.findUnique({
+        where: { id: restaurantId },
+        select: {
+          normalFeedbackBonusPoints: true,
+          enhancedFeedbackBonusPoints: true,
+        },
+      })
+    } catch {
+      restaurantBonusConfig = null
+    }
 
-    const normalBonus = rows?.[0]?.normalFeedbackBonusPoints ?? 10
-    const enhancedBonus = rows?.[0]?.enhancedFeedbackBonusPoints ?? 15
+    const normalBonus = restaurantBonusConfig?.normalFeedbackBonusPoints ?? 10
+    const enhancedBonus = restaurantBonusConfig?.enhancedFeedbackBonusPoints ?? 15
 
     const BONUS = mode === "ENHANCED" ? enhancedBonus : normalBonus
 

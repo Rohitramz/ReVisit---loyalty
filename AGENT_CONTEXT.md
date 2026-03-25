@@ -13,7 +13,7 @@
 ## 2. Tech Stack & Architecture
 - **Framework:** Next.js 16.1 (using App Router)
 - **Styling:** TailwindCSS v4 with Lucide React for icons.
-- **Database:** SQLite (`dev.db`) using Prisma ORM.
+- **Database:** PostgreSQL (Neon) using Prisma ORM.
 
 ## 3. Database Schema Overview (Prisma Models)
 - **Restaurant**: Core entity storing configuration (`pointsPerCurrencyUnit`, `currencyUnit`, tier structure, milestone rules, dashboard PIN).
@@ -34,7 +34,7 @@
 
 ## 5. Future Plan & Scope
 - **Finalize Dashboard:** Replace placeholders (like the "Coming Soon" Messaging/Marketing section) with actual implementations.
-- **Scale Up:** As the MVP matures, eventual migration from SQLite to PostgreSQL (or similar) will be required. 
+- **Scale Up:** Continue improving indexing/query patterns and background jobs as data volume grows. 
 - **Authentication:** Currently relies on phone numbers and simple PINs; a more robust auth solution might be added later.
 - **Refinement:** Continue enhancing the automated tier system and milestone tracking.
 
