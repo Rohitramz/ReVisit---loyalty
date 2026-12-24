@@ -1,8 +1,10 @@
+import {allow,denied} from "@/lib/review"
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getTierConfig, getCurrentTier } from '@/lib/tiers'
 
 export async function GET(req: Request) {
+  if(!await allow(req,"customer"))return denied()
   const { searchParams } = new URL(req.url)
   const userId = searchParams.get('userId')
 
@@ -26,7 +28,7 @@ export async function GET(req: Request) {
       return { ...m, currentTier }
     })
 
-    const allRestaurants = await prisma.restaurant.findMany()
+    const allRestaurants = await prisma.restaurant.findMany({where:{memberships:{some:{userId}}}})
 
     return NextResponse.json({ 
       success: true,

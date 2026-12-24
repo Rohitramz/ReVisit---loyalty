@@ -8,6 +8,8 @@ datasource db {
 }
 
 model Restaurant {
+  reviewHash String? @unique
+  reviewUntil DateTime? @db.Timestamp(3)
   id                    String       @id @default(cuid())
   name                  String
   pointsPerCurrencyUnit Int          @default(10) // e.g. 10 points per 100 spent (so 0.1 points per 1 unit)
@@ -65,6 +67,8 @@ model Membership {
 }
 
 model Transaction {
+  reference String? @unique
+  description String?
   id            String     @id @default(cuid())
   membershipId  String
   billAmount    Float
@@ -96,6 +100,9 @@ model Reward {
 }
 
 model Redemption {
+  cost Int?
+  source String @default("POINTS")
+  expiresAt DateTime?
   id             String     @id @default(cuid())
   membershipId   String
   rewardId       String
@@ -121,6 +128,9 @@ model MenuItem {
 }
 
 model Message {
+  campaignId String?
+  campaign Campaign? @relation(fields:[campaignId],references:[id])
+  @@unique([campaignId,membershipId])
   id           String     @id @default(cuid())
   membershipId String
   restaurantId String
@@ -171,6 +181,7 @@ model Offer {
 }
 
 model OfferRedemption {
+  messageId String?
   id            String   @id @default(cuid())
   offerId       String
   membershipId  String
@@ -193,4 +204,17 @@ model OfferRedemption {
   @@index([membershipId, status])
   @@index([restaurantId, status])
   @@index([expiresAt, status])
+}
+
+model Campaign {
+  id String @id @default(cuid())
+  restaurantId String
+  title String
+  body String
+  offerId String?
+  audience String
+  sentAt DateTime?
+  createdAt DateTime @default(now())
+  messages Message[]
+  @@index([restaurantId])
 }

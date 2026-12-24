@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { ReVisitLogo } from "@/components/ReVisitLogo"
+import {Statement} from "@/components/Passes"
+import {Outreach} from "@/components/Outreach"
 import { IndividualCampaignCard } from "@/components/IndividualCampaignCard"
 import {
   ChevronLeft,
@@ -255,7 +257,7 @@ export default function CustomerProfilePage() {
                     onClick={() => campaignCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
                   >
                     <Sparkles className="w-4 h-4 inline-block -mt-0.5 mr-1" />
-                    Mock 1:1 campaign
+                    Send a campaign
                   </button>
                 </div>
               </div>
@@ -293,7 +295,7 @@ export default function CustomerProfilePage() {
             )}
 
             <div ref={campaignCardRef}>
-              <IndividualCampaignCard context={individualCampaignContext} />
+              <Outreach one people={[{id:membershipId,name:c.name}]} offers={data?.offers||[]}/><Statement member={membershipId}/>
             </div>
 
             {/* KPI Strip */}

@@ -1,40 +1,7 @@
-# ReVisit — Loyalty MVP
+# ReVisit | Interactive loyalty demo
 
-Next.js + Prisma loyalty MVP with:
-- Owner dashboard (segmentation + feedback analytics)
-- Customer wallet app
-- Staff portal
+Explore one sample café as an owner, customer or staff member. Each browser gets a separate 24-hour session, 20 fictional members, four rewards and three voucher offers. Start with Asha and record a fifth visit to unlock free coffee.
 
-## Local dev
+[Installation, Windows Git workflow and demo walkthrough](DEPLOYMENT.md)
 
-### 1) Install
-
-```bash
-npm install
-```
-
-### 2) Configure env
-
-Create a `.env` file in the repo root (see `.env.example`):
-
-```bash
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DB?sslmode=require"
-```
-
-### 3) Migrate + seed
-
-```bash
-npx prisma generate
-npx prisma migrate deploy
-npm run seed
-```
-
-### 4) Run
-
-```bash
-npm run dev
-```
-
-## Deployment
-
-See `DEPLOYMENT.md` for Vercel + Postgres instructions.
+This portfolio build uses Next.js, Prisma and PostgreSQL. Messages go to the in-app inbox. Reported voucher bills reflect staff input. Any competitor examples are illustrative. Normal phone login is disabled. Use a dedicated database and sample data only.

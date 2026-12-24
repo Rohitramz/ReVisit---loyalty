@@ -1,3 +1,4 @@
+import {allow,denied} from "@/lib/review"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import {
@@ -62,6 +63,7 @@ function toMicroIssues(microIssuesRaw: unknown): Record<string, string[]> {
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ "restaurant-id": string }> }) {
+  if(!await allow(request,"dashboard",(await params)["restaurant-id"]))return denied()
   try {
     const restaurantId = (await params)["restaurant-id"]
     const { searchParams } = new URL(request.url)

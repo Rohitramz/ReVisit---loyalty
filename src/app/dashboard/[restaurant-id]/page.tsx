@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { ReVisitLogo } from "@/components/ReVisitLogo"
 import { RewardFormModal, type RewardFormValues } from "@/components/RewardFormModal"
 import { VoucherOfferBuilderModal } from "@/components/VoucherOfferBuilderModal"
+import {Outreach} from "@/components/Outreach"
 import { SegmentationCampaignModal } from "@/components/SegmentationCampaignModal"
 import {
   LayoutDashboard,
@@ -2264,16 +2265,16 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                              <div>
                                <h3 className="text-xl font-black text-gray-900 tracking-tight">Customer segmentation</h3>
-                               <p className="text-sm text-gray-500 font-medium mt-1">Filter, export, or draft a mock campaign for the current audience.</p>
+                               <p className="text-sm text-gray-500 font-medium mt-1">Filter, export, or send a campaign for the current audience.</p>
                              </div>
                              <div className="flex flex-wrap gap-3">
                                <button
                                  type="button"
-                                 onClick={() => setSegmentCampaignOpen(true)}
+                                 onClick={() => setSegmentCampaignOpen(v=>!v)}
                                  className="flex items-center gap-2 px-4 py-2.5 bg-primary-500 text-white rounded-xl text-sm font-black hover:bg-primary-600 shadow-md shadow-primary-500/20"
                                >
-                                 <Megaphone className="w-4 h-4" /> Mock segment campaign
-                               </button>
+                                 <Megaphone className="w-4 h-4" /> Segment campaign
+                               </button>{segmentCampaignOpen&&<dialog open className="fixed inset-0 m-auto bg-white shadow-2xl z-[150] rounded-3xl p-4 max-w-[94vw] w-[580px] max-h-[82vh] overflow-auto"><button className="rv-link" onClick={()=>setSegmentCampaignOpen(false)}>Close ×</button><Outreach people={filteredSegmentationCustomers as any} offers={offersData} one/></dialog>}
                                <a
                                  href={exportCustomersHref}
                                  target="_blank"
@@ -2594,28 +2595,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                              </table>
                            </div>
 
-                           <SegmentationCampaignModal
-                             open={segmentCampaignOpen}
-                             onClose={() => setSegmentCampaignOpen(false)}
-                             audienceLabel={[
-                               segmentFilter !== "All" ? segmentFilter : null,
-                               customerQuery.trim() ? `Search “${customerQuery.trim()}”` : null,
-                             ]
-                               .filter(Boolean)
-                               .join(" · ") || "All customers (no filters)"}
-                             estimatedCount={filteredSegmentationCustomers.length}
-                             sampleCustomers={sortedSegmentationCustomers.slice(0, 8).map((c: Record<string, unknown>) => ({
-                               id: String(c.id),
-                               name: String(c.name ?? ""),
-                               phone: String(c.phone ?? ""),
-                               rfmSegment: String(c.segment ?? ""),
-                               status: String(c.segment ?? ""),
-                               tier: String(c.tier ?? ""),
-                               lifetimePoints: Number(c.lifetimePoints ?? 0),
-                             }))}
-                             allSegmentNames={(dashboardData?.segments?.rfm ?? []).map((s: { name: string }) => s.name)}
-                             currentSegmentFilter={segmentFilter}
-                           />
+
 
                            <FixedHoverTip state={hoverTip} />
                        </div>
@@ -3177,16 +3157,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                        </div>
                    )}
 
-                   {activeTab === "messaging" && (
-                       <div className="animate-in fade-in duration-300 flex flex-col items-center justify-center py-20 text-center">
-                           <div className="w-20 h-20 bg-primary-50 border border-primary-100 rounded-3xl shadow-sm flex items-center justify-center text-primary-400 mb-6">
-                               <MessageSquare className="w-10 h-10" />
-                           </div>
-                           <h3 className="text-2xl font-black text-gray-900 mb-2 tracking-tight">Automated Messaging</h3>
-                           <p className="text-gray-500 max-w-md mx-auto font-medium leading-relaxed mb-6">Trigger SMS and Push notifications to customers who are "At Risk" of churning or send mass campaigns. <br/><br/><span className="bg-gray-100 px-3 py-1 rounded-full text-xs font-bold text-gray-500">Coming soon in Phase 2</span>.</p>
-                       </div>
-                   )}
-
+{activeTab==="messaging"&&<Outreach people={dashboardData.customers} offers={offersData}/>}
                    {activeTab === "competitors" && (
                        <div className="animate-in fade-in duration-300 flex flex-col items-center justify-center py-20 text-center">
                            <div className="w-20 h-20 bg-primary-50 border border-primary-100 rounded-3xl shadow-sm flex items-center justify-center text-primary-400 mb-6">

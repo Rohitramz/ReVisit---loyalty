@@ -1,8 +1,10 @@
+import {allow,denied,newCode} from "@/lib/review"
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { createMessage } from '@/lib/inbox'
 
 export async function POST(req: Request) {
+  if(!await allow(req,"customer"))return denied()
   try {
     const { userId, rewardId, restaurantId } = await req.json()
 
@@ -11,7 +13,7 @@ export async function POST(req: Request) {
     }
 
     const reward = await prisma.reward.findUnique({ where: { id: rewardId } })
-    if (!reward) {
+    if (!reward || !reward.isActive || reward.restaurantId!==restaurantId) {
       return NextResponse.json({ error: "Reward not found" }, { status: 404 })
     }
 
@@ -31,14 +33,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Not enough points" }, { status: 400 })
     }
 
-    // Generate a simple 6-digit alphanumeric code
-    const redemptionCode = Math.random().toString(36).substring(2, 8).toUpperCase()
+    const where={membershipId:membership.id,rewardId:reward.id,source:"POINTS",status:"PENDING"}
+    await prisma.redemption.updateMany({where:{...where,expiresAt:{lte:new Date()}},data:{status:"EXPIRED"}})
+    const pending=await prisma.redemption.findFirst({where})
+    if(pending)return NextResponse.json({success:true,redemptionCode:pending.redemptionCode})
+    const redemptionCode = newCode()
 
     const redemption = await prisma.redemption.create({
       data: {
         membershipId: membership.id,
         rewardId: reward.id,
-        redemptionCode: redemptionCode,
+        redemptionCode: redemptionCode, cost:reward.pointsCost,expiresAt:new Date(Date.now()+600000),
         status: "PENDING"
       }
     })
@@ -60,6 +65,7 @@ export async function POST(req: Request) {
     }, { status: 200 })
 
   } catch (error: any) {
+    if(error.code==="P2002")return NextResponse.json({error:"Check your wallet for the existing code."},{status:409})
     console.error("Redemption Creation Error:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

@@ -1,7 +1,9 @@
+import {allow,denied} from "@/lib/review"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 
 export async function POST(request: NextRequest) {
+  if(!await allow(request,"customer"))return denied()
   try {
     const { userId, name, city, favoriteCuisine } = await request.json()
 

@@ -1,24 +1,6 @@
-import { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import {Review} from '@/components/Review'
 import './globals.css'
-
-const inter = Inter({ subsets: ['latin'] })
-
-export const metadata: Metadata = {
-  title: 'ReVisit — Your Loyalty Wallet',
-  description: 'Earn points, unlock rewards, and revisit your favourite restaurants.',
-}
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  return (
-    <html lang="en">
-      <body className={`${inter.className} min-h-screen bg-background text-foreground flex flex-col`}>
-        {children}
-      </body>
-    </html>
-  )
+export const metadata={title:'ReVisit · Banyan Coffee',description:'Explore a restaurant loyalty programme from three perspectives.'}
+export default function RootLayout({children}:{children:React.ReactNode}){
+ return <html lang="en"><body className="min-h-screen bg-background text-foreground flex flex-col font-sans"><Review/>{children}</body></html>
 }

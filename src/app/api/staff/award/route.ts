@@ -1,3 +1,4 @@
+import {allow,denied,newCode} from "@/lib/review"
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getTierConfig, getCurrentTier } from '@/lib/tiers'
@@ -9,17 +10,16 @@ function generateCode(): string {
 }
 
 export async function POST(req: Request) {
+  if(!await allow(req,"staff"))return denied()
   try {
     const { phone, billAmount, restaurantId: reqRestaurantId } = await req.json()
 
-    if (!phone || billAmount <= 0) {
+    if (!phone || !Number.isFinite(billAmount) || billAmount <= 0 || billAmount > 1000000) {
       return NextResponse.json({ error: "Invalid input" }, { status: 400 })
     }
 
     // 1. Get the restaurant — use provided ID or fall back to first in DB
-    const restaurant = reqRestaurantId
-      ? await prisma.restaurant.findUnique({ where: { id: reqRestaurantId } })
-      : await prisma.restaurant.findFirst()
+    const restaurant = await prisma.restaurant.findUnique({ where: { id: reqRestaurantId } })
     
     if (!restaurant) {
       return NextResponse.json({ error: "No active restaurant found in system." }, { status: 500 })
@@ -148,14 +148,14 @@ export async function POST(req: Request) {
         where: { id: restaurant.milestoneRewardId }
       })
 
-      if (milestoneReward && milestoneReward.isActive) {
+      if (milestoneReward && milestoneReward.restaurantId===restaurant.id && milestoneReward.isActive) {
         // Generate a unique redemption code (ensure uniqueness)
-        let code = generateCode()
+        let code = newCode()
         let attempt = 0
         while (attempt < 10) {
           const existing = await prisma.redemption.findUnique({ where: { redemptionCode: code } })
           if (!existing) break
-          code = generateCode()
+          code = newCode()
           attempt++
         }
 
@@ -163,7 +163,7 @@ export async function POST(req: Request) {
           prisma.redemption.create({
             data: {
               membershipId: membership.id,
-              rewardId: milestoneReward.id,
+              rewardId: milestoneReward.id, cost:0, source:"MILESTONE",
               redemptionCode: code,
               status: "PENDING"
             }

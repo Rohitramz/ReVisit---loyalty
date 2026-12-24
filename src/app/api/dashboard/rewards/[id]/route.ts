@@ -1,3 +1,4 @@
+import {allow,denied} from "@/lib/review"
 import { NextRequest, NextResponse } from "next/server"
 import type { Restaurant, Reward } from "@prisma/client"
 import prisma from "@/lib/prisma"
@@ -36,6 +37,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if(!await allow(request,"dashboard"))return denied()
   try {
     const rewardId = (await params).id
     const { searchParams } = new URL(request.url)
@@ -104,6 +106,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if(!await allow(request,"dashboard"))return denied()
   try {
     const rewardId = (await params).id
     const { searchParams } = new URL(request.url)

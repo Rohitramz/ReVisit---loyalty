@@ -1,3 +1,4 @@
+import {allow,denied} from "@/lib/review"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { parseOfferRules, describeOfferType } from "@/lib/offer-rules"
@@ -36,6 +37,7 @@ function staffHintForOffer(
 }
 
 export async function POST(req: Request) {
+  if(!await allow(req,"staff"))return denied()
   try {
     const { code, billAmount, restaurantId } = await req.json()
 
@@ -73,6 +75,7 @@ export async function POST(req: Request) {
     }
 
     const offer = redemption.offer
+    if(!offer.isActive||offer.startsAt&&offer.startsAt>now||offer.endsAt&&offer.endsAt<=now||billAmount!=null&&(!Number.isFinite(billAmount)||billAmount<0))return NextResponse.json({error:"Offer unavailable or invalid amount"},{status:400})
     const rules = parseOfferRules(offer.rulesJson)
     const minBill = rules.minBill !== undefined && rules.minBill !== null ? Number(rules.minBill) : null
 
@@ -95,7 +98,7 @@ export async function POST(req: Request) {
 
     const updated = await prisma.$transaction(async (tx) => {
       const r = await tx.offerRedemption.update({
-        where: { id: redemption.id },
+        where: { id: redemption.id,status:"PENDING" },
         data: {
           status: "COMPLETED",
           completedAt: new Date(),
@@ -113,7 +116,7 @@ export async function POST(req: Request) {
             membershipId: redemption.membershipId,
             billAmount: 0,
             pointsAwarded: bonusPoints,
-            type: "BONUS",
+            type: "BONUS",description:offer.name,reference:"offer:"+redemption.id,
           },
         })
       }
@@ -134,6 +137,7 @@ export async function POST(req: Request) {
       redemption: updated,
     })
   } catch (error: any) {
+    if(error.code==="P2025")return NextResponse.json({error:"This offer is no longer available."},{status:409})
     console.error("Offer Redeem Error:", error)
     return NextResponse.json({ success: false, error: "Internal server error" }, { status: 500 })
   }

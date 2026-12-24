@@ -1,16 +1,15 @@
+import {allow,denied,newCode} from "@/lib/review"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { createMessage } from "@/lib/inbox"
 import { parseOfferRules } from "@/lib/offer-rules"
 import { computeCodeExpiresAt, parseOfferRulesExtended } from "@/lib/voucher-offers"
 
-function generateCode(): string {
-  return Math.random().toString(36).substring(2, 8).toUpperCase()
-}
 
 export async function POST(req: Request) {
+  if(!await allow(req,"customer"))return denied()
   try {
-    const { userId, restaurantId, offerId } = await req.json()
+    const { userId, restaurantId, offerId, campaignId } = await req.json()
 
     if (!userId || !restaurantId || !offerId) {
       return NextResponse.json({ success: false, error: "Missing parameters" }, { status: 400 })
@@ -83,23 +82,25 @@ export async function POST(req: Request) {
       }
     }
 
-    let code = generateCode()
+    let code = newCode()
     let attempt = 0
     while (attempt < 10) {
       const found = await prisma.offerRedemption.findUnique({ where: { code } })
       if (!found) break
-      code = generateCode()
+      code = newCode()
       attempt++
     }
 
-    const expiresAt = computeCodeExpiresAt(now, rulesEx)
+    const duration=computeCodeExpiresAt(now,rulesEx)??new Date(now.getTime()+86400000)
+    const expiresAt=offer.endsAt&&offer.endsAt<duration?offer.endsAt:duration
+    const message=campaignId?await prisma.message.findFirst({where:{campaignId, membershipId:membership.id,campaign:{offerId}}}):null
 
     const redemption = await prisma.offerRedemption.create({
       data: {
         offerId,
         membershipId: membership.id,
         restaurantId,
-        code,
+        code,messageId:message?.id,
         status: "PENDING",
         expiresAt,
       },
@@ -123,6 +124,7 @@ export async function POST(req: Request) {
       expiresAt: redemption.expiresAt?.toISOString() ?? null,
     })
   } catch (error: any) {
+    if(error.code==="P2002")return NextResponse.json({error:"Check your wallet for the existing code."},{status:409})
     console.error("Offer Claim Error:", error)
     return NextResponse.json({ success: false, error: "Internal server error" }, { status: 500 })
   }

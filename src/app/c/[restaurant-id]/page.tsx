@@ -1,5 +1,6 @@
 "use client"
 
+import {Statement} from "@/components/Passes"
 import { useEffect, useState, use, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { Gift, Star, CheckCircle2, ChevronLeft, Ticket, BellRing, History as HistoryIcon, Clock, UtensilsCrossed, FileText, ChevronRight, Phone, MapPin, Tag, Stamp, Flame, Sparkles } from "lucide-react"
@@ -107,7 +108,7 @@ type HistoryTx = {
 const WALLET_TABS = [
   { id: "wallet" as const, icon: Gift, label: "Overview" },
   { id: "menu" as const, icon: UtensilsCrossed, label: "Menu" },
-  { id: "history" as const, icon: FileText, label: "Visits" },
+  { id: "history" as const, icon: FileText, label: "History" },
 ]
 
 export default function TabbedWalletPage({ params }: { params: Promise<{ "restaurant-id": string }> }) {
@@ -236,6 +237,16 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
     return () => clearInterval(interval)
   }, [fetchWalletContent, feedbackSent])
 
+  const [focusOffer, focus] = useState('')
+  useEffect(() => {
+    if (!data || focusOffer) return
+    const id = new URLSearchParams(window.location.search).get("offer")
+    if (id) {
+      focus(id)
+      document.getElementById('voucher-'+id)?.scrollIntoView({block:'center'})
+    }
+  }, [data,focusOffer])
+
   const handleRedeem = async (rewardId: string) => {
     const userId = localStorage.getItem("loyalty_user_id")
     setIsGenerating(true)
@@ -244,7 +255,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
       const res = await fetch("/api/customer/redeem", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, rewardId })
+        body: JSON.stringify({ userId, rewardId,restaurantId })
       })
       const respData = await res.json()
       if (res.ok) {
@@ -271,7 +282,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
       const res = await fetch("/api/customer/offers/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, restaurantId, offerId }),
+        body: JSON.stringify({ userId, restaurantId, offerId,campaignId:new URLSearchParams(window.location.search).get("campaign") }),
       })
       const respData = await res.json()
       if (res.ok && respData.success) {
@@ -418,22 +429,8 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
         <div className="glass-card p-10 w-full max-w-sm animate-enter">
           <Ticket className="w-16 h-16 text-primary-600 mx-auto mb-6 drop-shadow-md" />
           <h2 className="text-2xl font-bold mb-2 text-gray-900">Show to Cashier</h2>
-          <p className="text-gray-600 mb-4 text-sm font-medium">
-            {activeCodeKind === "offer"
-              ? "Staff will enter this voucher code when you pay. One use per offer unless the restaurant allows more."
-              : "Your points will be safely deducted once the staff validates this reward code."}
-          </p>
-          {activeCodeKind === "offer" && activeCodeUseBy && (
-            <p className="text-xs font-black text-amber-800 bg-amber-50 border border-amber-100 rounded-xl px-4 py-2 mb-6">
-              Use by {activeCodeUseBy} (India time)
-            </p>
-          )}
-
-          <div className="bg-white/50 rounded-2xl p-6 mb-8 border border-white shadow-inner">
-            <p className="text-4xl font-mono tracking-[0.3em] font-black text-primary-950">{activeCode}</p>
-          </div>
-
-          <button
+          <Statement active={activeCode}/>
+<button
             onClick={() => {
               setActiveCode(null)
               setActiveCodeUseBy(null)
@@ -781,7 +778,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
                                           {tx.type === 'BONUS' ? '🎉' : '☕'}
                                       </div>
                                       <div>
-                                          <p className="font-extrabold text-gray-900 text-sm">{tx.type === 'BONUS' ? 'Feedback Bonus' : 'Coffee Purchase'}</p>
+                                          <p className="font-extrabold text-gray-900 text-sm">{tx.type === 'EARN' ? 'Café visit' : tx.type === 'BONUS' ? 'Bonus' : tx.type === 'REDEEM' ? 'Redemption' : 'Milestone'}</p>
                                           <p className="text-[10px] font-bold text-gray-400 mt-0.5">{new Date(tx.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
                                       </div>
                                   </div>
@@ -824,7 +821,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
                                 })}
                               </p>
                             )}
-                            <p className="text-2xl font-mono font-black tracking-[0.2em] text-emerald-950 pt-3">{r.code}</p>
+                            <p className="text-2xl font-mono font-black tracking-[0.2em] text-emerald-950 pt-3">{r.code}</p><button className="rv-link" onClick={()=>setActiveCode(r.code)}>Show QR code</button>
                           </div>
                         </div>
                       ))}
@@ -847,13 +844,14 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
                     <div className="space-y-5">
                       {data.offers.map((offer) => (
                         <div
-                          key={offer.id}
+                          key={offer.id} id={'voucher-'+offer.id} style={focusOffer===offer.id?{outline:'3px solid #7142bf'}:undefined}
                           className="group relative overflow-hidden rounded-[1.75rem] border border-white/80 bg-gradient-to-br from-white via-primary-50/20 to-amber-50/30 p-5 shadow-[0_14px_44px_-16px_rgba(0,0,0,0.12)] transition-all duration-300 hover:shadow-[0_20px_50px_-12px_rgba(249,115,22,0.25)] hover:-translate-y-0.5"
                         >
                           <div className="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-gradient-to-br from-amber-200/40 to-primary-200/30 blur-2xl pointer-events-none" />
                           <div className="relative flex flex-col sm:flex-row sm:items-stretch justify-between gap-5">
                             <div className="flex-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-2 mb-1">
+                                {focusOffer===offer.id&&<b className="text-violet-800">From your inbox</b>}
                                 {offer.walletUrgency && (
                                   <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-orange-500/30">
                                     <Flame className="w-3.5 h-3.5" />
@@ -941,7 +939,8 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
 
           {activeTab === "history" && (
              <div className="animate-in slide-in-from-right-4 duration-300 pb-10">
-                <div className="glass-card bg-primary-600 text-white p-6 rounded-[2rem] shadow-lg shadow-primary-600/30 mb-8 border border-primary-500 relative overflow-hidden">
+                <Statement/>
+<div className="glass-card bg-primary-600 text-white p-6 rounded-[2rem] shadow-lg shadow-primary-600/30 mb-8 border border-primary-500 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-white rounded-full blur-[60px] opacity-20 pointer-events-none"></div>
                     <Star className="w-8 h-8 text-primary-200 mb-3" />
                     <h3 className="text-xl font-black mb-1">Rate Your Visits</h3>

@@ -1,62 +1,58 @@
-import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
-
+import { allow, denied } from "@/lib/review";
+import prisma from "@/lib/prisma";
 export async function POST(req: Request) {
+  if (!(await allow(req, "staff"))) return denied();
+  const { redemptionCode, restaurantId } = await req.json();
+  const reject = () =>
+    Response.json(
+      { error: "Invalid, expired or used code, or insufficient balance." },
+      { status: 400 },
+    );
+  if (typeof redemptionCode !== "string") return reject();
   try {
-    const { redemptionCode, restaurantId } = await req.json()
-
-    if (!redemptionCode) {
-      return NextResponse.json({ error: "Invalid code" }, { status: 400 })
-    }
-
-    // Find the redemption request
-    const redemption = await prisma.redemption.findUnique({
-      where: { redemptionCode },
-      include: {
-        reward: true,
-        membership: true
-      }
-    })
-
-    if (!redemption) {
-      return NextResponse.json({ error: "Invalid redemption code." }, { status: 404 })
-    }
-    if (restaurantId && redemption.membership.restaurantId !== restaurantId) {
-      return NextResponse.json({ error: "This code belongs to a different restaurant." }, { status: 400 })
-    }
-
-    if (redemption.status === "COMPLETED") {
-      return NextResponse.json({ error: "Reward already claimed." }, { status: 400 })
-    }
-
-    if (redemption.status === "CANCELLED") {
-      return NextResponse.json({ error: "Redemption was cancelled." }, { status: 400 })
-    }
-
-    // Verify user has enough points
-    if (redemption.membership.pointsBalance < redemption.reward.pointsCost) {
-      return NextResponse.json({ error: "Insufficient points for reward." }, { status: 400 })
-    }
-
-    // Perform transaction to deduct points and complete the redemption
-    await prisma.$transaction([
-      prisma.membership.update({
-        where: { id: redemption.membershipId },
-        data: { pointsBalance: { decrement: redemption.reward.pointsCost } }
-      }),
-      prisma.redemption.update({
-        where: { id: redemption.id },
-        data: { status: "COMPLETED", completedAt: new Date() }
-      })
-    ])
-
-    return NextResponse.json({ 
-      success: true, 
-      rewardName: redemption.reward.name 
-    }, { status: 200 })
-
-  } catch (error: any) {
-    console.error("Redeem Reward Error:", error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    const r = await prisma.$transaction(async (tx) => {
+      const pass = await tx.redemption.findFirst({
+        where: {
+          redemptionCode,
+          status: "PENDING",
+          membership: { restaurantId },
+          reward: { restaurantId, isActive: true },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
+        include: { reward: true, membership: { include: { user: true } } },
+      });
+      if (!pass) throw Error("unavailable");
+      const cost = pass.cost ?? pass.reward.pointsCost;
+      const lock = await tx.redemption.updateMany({
+        where: { id: pass.id, status: "PENDING" },
+        data: { status: "COMPLETED", completedAt: new Date() },
+      });
+      if (!lock.count) throw Error("used");
+      const debit = await tx.membership.updateMany({
+        where: { id: pass.membershipId, pointsBalance: { gte: cost } },
+        data: { pointsBalance: { decrement: cost } },
+      });
+      if (!debit.count) throw Error("balance");
+      await tx.transaction.create({
+        data: {
+          membershipId: pass.membershipId,
+          reference: "reward:" + pass.id,
+          type: "REDEEM",
+          description:
+            pass.reward.name + (cost === 0 ? " · Free milestone" : ""),
+          billAmount: 0,
+          pointsAwarded: -cost,
+        },
+      });
+      return {
+        success: true,
+        rewardName: pass.reward.name,
+        customerPhone: pass.membership.user.phoneNumber,
+        cost,
+      };
+    });
+    return Response.json(r);
+  } catch {
+    return reject();
   }
 }

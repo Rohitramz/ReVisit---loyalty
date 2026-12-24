@@ -68,3 +68,11 @@
 .animate-enter {
   animation: fadeIn 0.4s ease-out forwards;
 }
+.rv-link{color:#6d28d9;font-weight:700;padding:6px;cursor:pointer}
+.rv-tool{background:white;border:1px solid #e5def8;color:#242035;padding:18px;border-radius:18px;margin:16px auto;text-align:left;font-size:14px}
+.rv-tool summary{font-weight:800;cursor:pointer;color:#5722ac}
+.rv-tool input,.rv-tool select,.rv-tool textarea{display:block;width:100%;background:#faf9ff;border:1px solid #d9d2e8;padding:10px;border-radius:10px;margin:6px 0 12px;color:#281d39}
+.rv-tool button{cursor:pointer;font-weight:700;background:#ede9fe;color:#542598;border-radius:12px;padding:10px 14px;margin:5px 5px 5px 0}
+.rv-tool button:disabled{opacity:.5}
+.rv-tool .primary{background:#6d28d9;color:white}
+.rv-tool p{margin:8px 0;overflow-wrap:anywhere}

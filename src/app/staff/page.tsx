@@ -1,5 +1,6 @@
 "use client"
 
+import {Scanner} from "@/components/Passes"
 import { useEffect, useState } from "react"
 import { CheckCircle2, Gift, XCircle, Search, Trophy, PartyPopper } from "lucide-react"
 import { ReVisitLogo } from "@/components/ReVisitLogo"
@@ -11,6 +12,11 @@ export default function StaffPage() {
     if (typeof window === "undefined") return
     const rid = new URLSearchParams(window.location.search).get("restaurantId") ?? ""
     setRestaurantId(rid)
+    setPhone(sessionStorage.getItem("sample_phone")||"")
+    const raw=sessionStorage.getItem("pending_ticket")
+    if(raw){const t=JSON.parse(raw);sessionStorage.removeItem("pending_ticket")
+    if(t.kind==="offer"){setOfferCode(t.code);setActiveTab("offer")}else{setRedemptionCode(t.code);setActiveTab("redeem")}}
+
   }, [])
   const [activeTab, setActiveTab] = useState<"award" | "redeem" | "offer">("award")
   const [phone, setPhone] = useState("")
@@ -77,7 +83,7 @@ export default function StaffPage() {
       const data = await res.json()
       if (res.ok) {
         setStatus("success")
-        setMessage(`Code Valid! Hand over: ${data.rewardName}`)
+        setMessage(`${data.rewardName} redeemed · ${data.cost===0?"Free milestone, no points deducted":data.cost+" points deducted"}`)
         setRedemptionCode("")
       } else {
         setStatus("error")
@@ -283,14 +289,15 @@ export default function StaffPage() {
                   <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
                     <Gift className="h-5 w-5 text-gray-400" />
                   </div>
-                  <input 
+                  <Scanner fill={setRedemptionCode}/>
+                  <input
                     type="text" 
-                    placeholder="Enter 6-digit code" 
+                    placeholder="Enter code"
                     required 
                     maxLength={10}
                     value={redemptionCode}
                     onChange={(e) => setRedemptionCode(e.target.value.toUpperCase())}
-                    className="input-field pl-12 text-center tracking-[0.5em] text-2xl font-bold uppercase"
+                    className="input-field pl-12 text-center tracking-widest text-lg font-bold uppercase"
                   />
                 </div>
               </div>
@@ -300,7 +307,7 @@ export default function StaffPage() {
                 disabled={status === "loading" || redemptionCode.length < 4}
                 className="btn-primary w-full text-lg mt-4 bg-gray-900 hover:bg-black shadow-gray-900/20"
               >
-                {status === "loading" ? "Verifying..." : "Verify & Deduct Points"}
+                {status === "loading" ? "Verifying..." : "Verify reward"}
               </button>
             </form>
           )}
@@ -314,14 +321,15 @@ export default function StaffPage() {
                   <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
                     <Gift className="h-5 w-5 text-gray-400" />
                   </div>
-                  <input 
+                  <Scanner fill={setOfferCode}/>
+                  <input
                     type="text" 
-                    placeholder="Enter 6-digit code" 
+                    placeholder="Enter code"
                     required 
                     maxLength={10}
                     value={offerCode}
                     onChange={(e) => setOfferCode(e.target.value.toUpperCase())}
-                    className="input-field pl-12 text-center tracking-[0.5em] text-2xl font-bold uppercase"
+                    className="input-field pl-12 text-center tracking-widest text-lg font-bold uppercase"
                   />
                 </div>
               </div>

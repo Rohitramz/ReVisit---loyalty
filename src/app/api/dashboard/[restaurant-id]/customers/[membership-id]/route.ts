@@ -1,3 +1,4 @@
+import {allow,denied} from "@/lib/review"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { getTierConfig, getCurrentTier, getNextTier } from "@/lib/tiers"
@@ -7,6 +8,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ "restaurant-id": string; "membership-id": string }> }
 ) {
+  if(!await allow(request,"dashboard",(await params)["restaurant-id"]))return denied()
   try {
     const unwrapped = await params
     const restaurantId = unwrapped["restaurant-id"]
@@ -120,6 +122,7 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
+      offers: await prisma.offer.findMany({where:{restaurantId,isActive:true}}),
       customer: {
         membershipId: membership.id,
         userId: membership.userId,
@@ -165,7 +168,7 @@ export async function GET(
           reward: {
             id: r.reward.id,
             name: r.reward.name,
-            pointsCost: r.reward.pointsCost,
+            pointsCost: r.cost ?? r.reward.pointsCost,
           },
         })),
         recentVisits: earnTxs.slice(0, 15).map((t) => ({

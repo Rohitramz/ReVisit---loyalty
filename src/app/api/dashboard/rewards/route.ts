@@ -1,9 +1,11 @@
+import {allow,denied} from "@/lib/review"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 
 const DESC_MAX = 2000
 
 export async function POST(request: NextRequest) {
+  if(!await allow(request,"dashboard"))return denied()
   try {
     const { searchParams } = new URL(request.url)
     const pin = searchParams.get("pin")

@@ -1,3 +1,4 @@
+import {allow,denied} from "@/lib/review"
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getTierConfig, getCurrentTier, getNextTier } from '@/lib/tiers'
@@ -6,6 +7,7 @@ import { parseOfferRules } from '@/lib/offer-rules'
 import { urgencyLabel } from '@/lib/voucher-offers'
 
 export async function GET(req: Request) {
+  if(!await allow(req,"customer"))return denied()
   const { searchParams } = new URL(req.url)
   const userId = searchParams.get('userId')
   const restaurantId = searchParams.get('restaurantId')
@@ -226,7 +228,7 @@ export async function GET(req: Request) {
         where: {
           membershipId: membership.id,
           status: "PENDING",
-          ...(restaurant.milestoneRewardId ? { rewardId: restaurant.milestoneRewardId } : {})
+          source:"MILESTONE"
         },
         select: { redemptionCode: true }
       })

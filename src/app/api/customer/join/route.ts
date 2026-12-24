@@ -1,8 +1,10 @@
+import {allow,denied} from "@/lib/review"
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { createMessage } from '@/lib/inbox'
 
 export async function POST(req: Request) {
+  if(!await allow(req,"customer"))return denied()
   try {
     const { userId, restaurantId } = await req.json()
 

@@ -1,3 +1,4 @@
+import {allow,denied} from "@/lib/review"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { createMessage } from "@/lib/inbox"
@@ -7,6 +8,7 @@ const FEEDBACK_CRITERIA = ["food", "service", "ambience", "value"] as const
 type Category = (typeof FEEDBACK_CRITERIA)[number]
 
 export async function POST(request: Request) {
+  if(!await allow(request,"customer"))return denied()
   try {
     const {
       userId,
@@ -63,7 +65,7 @@ export async function POST(request: Request) {
     // Update the specific transaction if provided
     if (transactionId) {
       const tx = await prisma.transaction.findUnique({ where: { id: transactionId } })
-      if (tx?.hasFeedback) {
+      if (!tx||tx.membershipId!==membership.id||tx.type!=="EARN"||tx.hasFeedback) {
         return NextResponse.json(
           { success: false, error: "Feedback already submitted for this visit" },
           { status: 400 }
@@ -108,7 +110,7 @@ export async function POST(request: Request) {
         membershipId: membership.id,
         billAmount: 0,
         pointsAwarded: BONUS,
-        type: "BONUS"
+        type: "BONUS",description:"Feedback bonus"
       }
     })
 

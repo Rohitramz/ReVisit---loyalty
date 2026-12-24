@@ -1,7 +1,9 @@
+import {allow,denied} from "@/lib/review"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 
 export async function GET(req: Request) {
+  if(!await allow(req,"customer"))return denied()
   const { searchParams } = new URL(req.url)
   const userId = searchParams.get("userId")
   const restaurantId = searchParams.get("restaurantId")
