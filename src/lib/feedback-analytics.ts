@@ -60,7 +60,7 @@ export type FeedbackDishAnalytics = {
   dimensionAverages: Array<{ key: FeedbackDimensionKey; label: string; avg: number | null }>
   ratingDistributionWhenMentioned: Array<{ stars: number; count: number }>
 
-  weakestDimension: { key: FeedbackDimensionKey; label: string; avg: number | null }
+  weakestDimension: null | { key: FeedbackDimensionKey; label: string; avg: number | null }
   weakestDimensionDelta: { key: FeedbackDimensionKey; avgDelta: number | null }
 
   trendDeltaAvgOverall: number | null
@@ -84,7 +84,7 @@ export type FeedbackAnalyticsResult = {
     enhancedShare: number // 0..100
     ratingDistribution: Array<{ stars: number; count: number }>
 
-    weakestDimension: { key: FeedbackDimensionKey; label: string; avg: number | null }
+    weakestDimension: null | { key: FeedbackDimensionKey; label: string; avg: number | null }
     weakestDimensionDelta: { key: FeedbackDimensionKey; avgDelta: number | null }
 
     trendSeries: FeedbackOverallTrendPoint[]
@@ -483,7 +483,7 @@ export function computeFeedbackAnalytics(params: {
       dimensionAverages,
       ratingDistributionWhenMentioned,
 
-      weakestDimension: { key: weakestKey, label: DIMENSION_LABELS[weakestKey], avg: weakestAvg != null ? Math.round(weakestAvg * 10) / 10 : null },
+      weakestDimension: weakestAvg == null ? null : { key: weakestKey, label: DIMENSION_LABELS[weakestKey], avg: weakestAvg != null ? Math.round(weakestAvg * 10) / 10 : null },
       weakestDimensionDelta: { key: weakestKey, avgDelta: weakestDimensionDeltaAvg != null ? Math.round(weakestDimensionDeltaAvg * 10) / 10 : null },
 
       trendDeltaAvgOverall: trendDeltaAvgOverall != null ? Math.round(trendDeltaAvgOverall * 10) / 10 : null,
@@ -534,7 +534,7 @@ export function computeFeedbackAnalytics(params: {
       responseRate: Math.round(responseRate * 10) / 10,
       enhancedShare: Math.round(enhancedShare * 10) / 10,
       ratingDistribution,
-      weakestDimension: weakestDimensionOverall,
+      weakestDimension: weakestDimensionAvg == null ? null : weakestDimensionOverall,
       weakestDimensionDelta: {
         key: weakestDimensionKey,
         avgDelta: weakestDimensionDeltaAvg != null ? Math.round(weakestDimensionDeltaAvg * 10) / 10 : null,

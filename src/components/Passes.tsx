@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import QR from "qrcode";
+import { QrCode } from "lucide-react";
 import jsQR from "jsqr";
 type Entry = {
   id: string;
@@ -189,39 +190,46 @@ export function Statement({
 export function Scanner({ fill }: { fill: (code: string) => void }) {
   const [status, set] = useState("");
   return (
-    <label className="block py-3 text-sm font-bold">
-      Scan QR photo or enter code below
-      <input
-        type="file"
-        className="block max-w-full"
-        accept="image/*"
-        capture="environment"
-        onChange={async (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          try {
-            const img = await createImageBitmap(file);
-            const canvas = document.createElement("canvas");
-            const scale = Math.min(1, 1500 / Math.max(img.width, img.height));
-            canvas.width = img.width * scale;
-            canvas.height = img.height * scale;
-            const ctx = canvas.getContext("2d")!;
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            img.close();
-            const found = jsQR(
-              ctx.getImageData(0, 0, canvas.width, canvas.height).data,
-              canvas.width,
-              canvas.height,
-            );
-            if (!found || !/^[A-Z0-9]{6,10}$/.test(found.data)) throw Error();
-            fill(found.data);
-            set("Code scanned.");
-          } catch {
-            set("Could not read the QR. Enter the code instead.");
-          }
-        }}
-      />
-      {status}
-    </label>
+    <div>
+      <label className="flex gap-2 items-center justify-center p-4 text-sm font-bold cursor-pointer rounded-xl bg-violet-50 border border-dashed border-violet-400 text-violet-800 hover:bg-violet-100 focus-within:ring-2 focus-within:ring-violet-600">
+        <QrCode size={21} aria-hidden="true" /> Upload QR image
+        <input
+          type="file"
+          className="sr-only"
+          accept="image/*"
+
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            e.target.value = "";
+            fill("");
+            set("Reading image…");
+            try {
+              const img = await createImageBitmap(file);
+              const canvas = document.createElement("canvas");
+              const scale = Math.min(1, 1500 / Math.max(img.width, img.height));
+              canvas.width = img.width * scale;
+              canvas.height = img.height * scale;
+              const ctx = canvas.getContext("2d")!;
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              img.close();
+              const found = jsQR(
+                ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+                canvas.width,
+                canvas.height,
+              );
+              if (!found || !/^[A-Z0-9]{6,10}$/.test(found.data)) throw Error();
+              fill(found.data);
+              set("Code scanned.");
+            } catch {
+              set("Could not read the QR. Enter the code instead.");
+            }
+          }}
+        />
+      </label>
+      <p role="status" className="text-sm mt-2 text-center text-gray-600">
+        {status || "Choose a photo or screenshot of the QR code."}
+      </p>
+    </div>
   );
 }

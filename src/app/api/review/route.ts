@@ -156,6 +156,56 @@ export async function POST(req: Request) {
     id = randomBytes(14).toString("hex"),
     rewardId = randomBytes(14).toString("hex");
   const profiles = names.map((name, i) => sample(name, id, i));
+  const menuIds = Array.from({ length: 8 }, () =>
+    randomBytes(14).toString("hex"),
+  );
+  // Twelve historical responses on existing visits. Leave Asha's walkthrough untouched.
+  const responses = [
+    [1, 1, 5],
+    [2, 4, 3],
+    [3, 2, 4],
+    [4, 1, 4],
+    [5, 4, 2],
+    [6, 2, 4],
+    [7, 1, 5],
+    [8, 4, 3],
+    [9, 2, 5],
+    [10, 1, 5],
+    [11, 4, 2],
+    [15, 2, 4],
+  ];
+  for (const [index, dish, score] of responses) {
+    const profile = profiles[index];
+    const visit = profile.rows[index % 3 === 0 ? 0 : profile.rows.length - 1];
+    const enhanced = score <= 3;
+    const favoriteDishIds = enhanced ? [] : [menuIds[dish]];
+    visit.hasFeedback = true;
+    visit.favoriteDishIds = favoriteDishIds.join(",") || null;
+    visit.feedbackData = JSON.stringify({
+      ratings: {
+        food: score,
+        service: Math.max(1, score - 1),
+        ambience: Math.min(5, score + 1),
+        value: score,
+      },
+      overallRating: score,
+      favoriteDishIds,
+      feedbackMode: enhanced ? "ENHANCED" : "NORMAL",
+      issueDishIds: enhanced ? [menuIds[dish]] : [],
+      microIssues: {},
+    });
+    const bonus = enhanced ? 15 : 10;
+    profile.rows.push({
+      membershipId: profile.membership.id,
+      type: "BONUS",
+      pointsAwarded: bonus,
+      billAmount: 0,
+      description: "Feedback bonus",
+      createdAt: new Date(new Date(visit.createdAt!).getTime() + 60000),
+    });
+    profile.membership.pointsBalance += bonus;
+    profile.membership.lifetimePointsEarned += bonus;
+  }
   await prisma.$transaction([
     prisma.restaurant.create({
       data: {
@@ -194,6 +244,7 @@ export async function POST(req: Request) {
         "Tea",
       ].map((name, i) => ({
         name,
+        id: menuIds[i],
         price: 80 + i * 20,
         category: "Café",
         restaurantId: id,

@@ -134,15 +134,15 @@ export default function StaffPage() {
   }
 
   return (
-    <div className="min-h-screen bg-primary-50 p-6 md:p-12 font-sans flex items-center justify-center">
+    <div className="min-h-screen bg-primary-50 px-3 sm:px-6 pt-6 pb-24 font-sans flex items-start justify-center">
       <div className="w-full max-w-2xl">
-        <div className="text-center mb-10">
+        <div className="text-center mb-5">
           <ReVisitLogo size="lg" showTagline={false} className="justify-center mb-2" />
           <p className="text-primary-600 font-bold text-sm tracking-wide">Staff Portal</p>
           <p className="text-gray-500 text-sm mt-1">Enter bill amounts or redeem valid rewards</p>
           {restaurantId && (
             <p className="text-[11px] font-bold text-primary-700 mt-2 bg-primary-100 inline-block px-3 py-1 rounded-full">
-              Restaurant scoped
+              Banyan Coffee · Sample
             </p>
           )}
         </div>
@@ -152,19 +152,19 @@ export default function StaffPage() {
           <div className="flex p-1 bg-primary-100 rounded-2xl mb-8">
             <button 
               onClick={() => {setActiveTab("award"); setStatus("idle"); setMessage(""); setAwardResult(null);}}
-              className={`flex-1 py-3 px-4 rounded-xl font-semibold transition-all text-lg ${activeTab === "award" ? "bg-white text-primary-800 shadow-sm" : "text-primary-600 hover:text-primary-800"}`}
+              className={`min-w-0 flex-1 py-3 px-1 rounded-xl font-semibold transition-all text-sm sm:text-lg ${activeTab === "award" ? "bg-white text-primary-800 shadow-sm" : "text-primary-600 hover:text-primary-800"}`}
             >
               Award Points
             </button>
             <button 
               onClick={() => {setActiveTab("redeem"); setStatus("idle"); setMessage(""); setAwardResult(null);}}
-              className={`flex-1 py-3 px-4 rounded-xl font-semibold transition-all text-lg ${activeTab === "redeem" ? "bg-white text-primary-800 shadow-sm" : "text-primary-600 hover:text-primary-800"}`}
+              className={`min-w-0 flex-1 py-3 px-1 rounded-xl font-semibold transition-all text-sm sm:text-lg ${activeTab === "redeem" ? "bg-white text-primary-800 shadow-sm" : "text-primary-600 hover:text-primary-800"}`}
             >
               Redeem Reward
             </button>
             <button 
               onClick={() => {setActiveTab("offer"); setStatus("idle"); setMessage(""); setAwardResult(null);}}
-              className={`flex-1 py-3 px-4 rounded-xl font-semibold transition-all text-lg ${activeTab === "offer" ? "bg-white text-primary-800 shadow-sm" : "text-primary-600 hover:text-primary-800"}`}
+              className={`min-w-0 flex-1 py-3 px-1 rounded-xl font-semibold transition-all text-sm sm:text-lg ${activeTab === "offer" ? "bg-white text-primary-800 shadow-sm" : "text-primary-600 hover:text-primary-800"}`}
             >
               Redeem Offer
             </button>
@@ -284,18 +284,18 @@ export default function StaffPage() {
           {activeTab === "redeem" && (
             <form onSubmit={handleRedeem} className="space-y-6">
               <div>
-                <label className="block text-primary-900 font-medium mb-2 pl-2">Reward Code / PIN</label>
+                <Scanner fill={setRedemptionCode}/>
+                <label htmlFor="manual-Redemption" className="block text-primary-900 font-semibold mb-2 mt-4">Or enter the reward code</label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+                  <div className="absolute z-10 inset-y-0 left-4 flex items-center pointer-events-none">
                     <Gift className="h-5 w-5 text-gray-400" />
                   </div>
-                  <Scanner fill={setRedemptionCode}/>
                   <input
                     type="text" 
                     placeholder="Enter code"
                     required 
                     maxLength={10}
-                    value={redemptionCode}
+                    id="manual-Redemption" value={redemptionCode}
                     onChange={(e) => setRedemptionCode(e.target.value.toUpperCase())}
                     className="input-field pl-12 text-center tracking-widest text-lg font-bold uppercase"
                   />
@@ -316,18 +316,18 @@ export default function StaffPage() {
           {activeTab === "offer" && (
             <form onSubmit={handleOfferRedeem} className="space-y-6">
               <div>
-                <label className="block text-primary-900 font-medium mb-2 pl-2">Offer Code</label>
+                <Scanner fill={setOfferCode}/>
+                <label htmlFor="manual-Offer" className="block text-primary-900 font-semibold mb-2 mt-4">Or enter the offer code</label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+                  <div className="absolute z-10 inset-y-0 left-4 flex items-center pointer-events-none">
                     <Gift className="h-5 w-5 text-gray-400" />
                   </div>
-                  <Scanner fill={setOfferCode}/>
                   <input
                     type="text" 
                     placeholder="Enter code"
                     required 
                     maxLength={10}
-                    value={offerCode}
+                    id="manual-Offer" value={offerCode}
                     onChange={(e) => setOfferCode(e.target.value.toUpperCase())}
                     className="input-field pl-12 text-center tracking-widest text-lg font-bold uppercase"
                   />

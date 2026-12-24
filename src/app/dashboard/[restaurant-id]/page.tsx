@@ -1,5 +1,7 @@
 "use client"
 
+import {Cases} from "@/components/Cases"
+import {earn} from "@/lib/earn"
 import { use, useMemo, useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -282,6 +284,9 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
   const [offersData, setOffersData] = useState<any[]>([])
   const [offersLoading, setOffersLoading] = useState(false)
   const [programSaving, setProgramSaving] = useState(false)
+  const [sampleBill,setSampleBill]=useState("500")
+  const [sampleLifetime,setSampleLifetime]=useState("0")
+  const [settingsSaved,saved]=useState(false)
   const [programDraft, setProgramDraft] = useState<ProgramFormState | null>(null)
   const [programError, setProgramError] = useState("")
   const [programFieldErrors, setProgramFieldErrors] = useState<Record<string, string>>({})
@@ -1196,13 +1201,14 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
 
                   {activeTab === "feedback" && (
                     <div className="animate-in fade-in duration-300 space-y-6">
+                      <Cases pin={sessionPin}/>
                       {/* Feedback bonus settings */}
                       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 shadow-sm">
                         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                           <div>
                             <h3 className="text-lg font-bold text-gray-900">Feedback rewards</h3>
                             <p className="text-sm text-gray-500 mt-1">
-                              Customers earn points when they submit feedback. Use these sliders to control Normal vs Enhanced bonus.
+                              Customers earn points when they submit feedback. Set the points awarded for each feedback type.
                             </p>
                           </div>
 
@@ -1249,7 +1255,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                   )
                                   const json = await res.json()
                                   if (res.ok && json.success) {
-                                    setFeedbackSettings(json.settings)
+                                    setFeedbackSettings(json.settings); saved(true);setTimeout(()=>saved(false),2500)
                                   } else {
                                     setFeedbackSettingsError(json?.error ?? "Failed to save settings.")
                                   }
@@ -1262,7 +1268,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                               disabled={!feedbackSettings || feedbackSettingsLoading || feedbackSettingsSaving}
                               className="h-11 px-5 rounded-xl bg-gray-900 text-white font-black text-sm hover:bg-black active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                              {feedbackSettingsSaving ? "Saving..." : "Save"}
+                              {feedbackSettingsSaving ? "Saving..." : settingsSaved?"Saved ✓":"Save"}
                             </button>
                           </div>
                         </div>
@@ -1344,7 +1350,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                 if (!sessionPin) return
                                 setFeedbackFeedOpen(true)
 
-                                if (feedbackFeedData) return
+                                setFeedbackFeedData(null)
                                 setFeedbackFeedLoading(true)
                                 setFeedbackFeedError(null)
                                 try {
@@ -1363,7 +1369,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                 }
                               }}
                             >
-                              <span className="text-xs font-black text-gray-700">Customer feedback feed</span>
+                              <span className="text-xs font-black text-gray-700">Raw submissions</span>
                             </button>
                           </div>
                         </div>
@@ -1380,7 +1386,13 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                         </div>
                       )}
 
-                      {!feedbackAnalyticsLoading && feedbackAnalytics && (
+                      {!feedbackAnalyticsLoading && feedbackAnalytics && feedbackAnalytics.overall?.avgOverall == null && (
+                        <section className="rounded-2xl border border-gray-200 bg-white p-7">
+                          <h3 className="font-bold text-lg">No feedback for these filters</h3>
+                          <p className="mt-2 text-gray-600">Try a wider time window or select All segments. To add a rating, switch to the customer wallet and review a visit under History.</p>
+                        </section>
+                      )}
+                      {!feedbackAnalyticsLoading && feedbackAnalytics && feedbackAnalytics.overall?.avgOverall != null && (
                         <>
                           {/* KPI Row */}
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1396,9 +1408,9 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                             </div>
 
                             <div className="bg-amber-50 rounded-2xl p-5 border border-amber-200/60 shadow-sm min-h-[140px]">
-                              <p className="text-xs font-black text-amber-900 uppercase tracking-wider">Weakest driver</p>
+                              <p className="text-xs font-black text-amber-900 uppercase tracking-wider">Lowest rating · recent visits</p>
                               <p className="text-xl font-black text-amber-950 mt-2">
-                                {feedbackAnalytics.overall?.weakestDimension?.label ?? "—"}
+                                {feedbackAnalytics.overall?.weakestDimension?.label ?? "No recent ratings"}
                               </p>
                               <p className="text-sm text-amber-950/80 font-medium mt-1">
                                 Avg:{" "}
@@ -1449,7 +1461,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                       formatter={(value: any) => [`${value ?? "—"}`, "Avg overall"]}
                                       labelFormatter={(label: any) => `Snapshot: ${label}`}
                                     />
-                                    <Area type="monotone" name="Avg overall" dataKey="avgOverall" stroke="#10B981" strokeWidth={3} fillOpacity={1} fill="url(#dishTrendFill)" />
+                                    <Area type="monotone" dot={{r:4}} name="Avg overall" dataKey="avgOverall" stroke="#10B981" strokeWidth={3} fillOpacity={1} fill="url(#dishTrendFill)" />
                                   </AreaChart>
                                 </ResponsiveContainer>
                               </div>
@@ -2794,8 +2806,13 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                         const p = ensureProgramFormShape(programDraft, dashboardData?.restaurant)
                         const rewardOptions = rewardsState.length ? rewardsState : dashboardData?.rewards ?? []
                         const sortedTiers = [...p.tiers].sort((a, b) => a.minPoints - b.minPoints)
-                        const sampleBill = 1000
-                        const earnedPreview = Math.floor((sampleBill * p.pointsPerCurrencyUnit) / p.currencyUnit)
+                        const current=buildProgramFormFromRestaurant(dashboardData?.restaurant)
+                        const preview=(rule:ProgramFormState)=>{
+                          const tier=[...rule.tiers].sort((a,b)=>b.minPoints-a.minPoints).find(t=>t.minPoints<=Number(sampleLifetime))
+                          if(!tier||!sampleLifetime||Number(sampleLifetime)<0||Number(sampleBill)<=0||Number(sampleBill)>1000000||rule.currencyUnit<=0||rule.pointsPerCurrencyUnit<=0||tier.multiplier<=0)return "—"
+                          return earn(Number(sampleBill),rule,tier.multiplier).points
+                        }
+                        const earnedPreview=preview(p)
                         return (
                           <>
                             <div className="flex items-center justify-between mb-6">
@@ -2806,6 +2823,16 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                 </p>
                               </div>
                             </div>
+                            <section className="rv-tool">
+                              <h3 className="font-black text-lg">Compare earnings</h3>
+                              <p>Test a returning visit without saving changes. Excludes bonuses and free milestones.</p>
+                              <div className="grid sm:grid-cols-2 gap-3">
+                              <label>Sample bill (₹)<input type="number" min="1" max="1000000" value={sampleBill} onChange={e=>setSampleBill(e.target.value)}/></label>
+                              <label>Lifetime points before visit<input type="number" min="0" value={sampleLifetime} onChange={e=>setSampleLifetime(e.target.value)}/></label>
+                              </div>
+                              <div className="flex flex-wrap gap-5 font-bold text-lg"><span>Current · {preview(current)} pts</span><span className="text-violet-700">Proposed · {earnedPreview} pts</span></div>
+                            </section>
+
 
                             {programToast && (
                               <p className="text-emerald-700 text-sm font-bold bg-emerald-50 p-3 rounded-xl border border-emerald-100 mb-4">

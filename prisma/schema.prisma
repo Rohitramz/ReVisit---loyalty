@@ -67,6 +67,7 @@ model Membership {
 }
 
 model Transaction {
+  feedbackCase FeedbackCase?
   reference String? @unique
   description String?
   id            String     @id @default(cuid())
@@ -217,4 +218,15 @@ model Campaign {
   createdAt DateTime @default(now())
   messages Message[]
   @@index([restaurantId])
+}
+
+model FeedbackCase {
+  visitId String @id
+  visit Transaction @relation(fields:[visitId],references:[id],onDelete:Cascade)
+  status String @default("New")
+  urgent Boolean @default(false)
+  note String @default("")
+  replies String @default("[]")
+  revision Int @default(1)
+  updatedAt DateTime @updatedAt
 }

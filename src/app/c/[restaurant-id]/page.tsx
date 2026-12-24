@@ -85,6 +85,7 @@ type WalletData = {
 }
 
 type HistoryTx = {
+  billAmount:number
   id: string
   createdAt: string
   visitNumber?: number | null
@@ -92,6 +93,8 @@ type HistoryTx = {
   type: string
   hasFeedback?: boolean
   feedbackData?: {
+    comment?:string
+    points?:number
     ratings: Record<string, number>
     favoriteDishIds?: string[]
     feedbackMode?: "NORMAL" | "ENHANCED"
@@ -126,6 +129,9 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
   
   // Feedback State Logic
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [comment,writeComment]=useState("")
+  const [sending,setSending]=useState(false)
+  const [reviewError,warn]=useState("")
   const [showFeedbackModal, setShowFeedbackModal] = useState(false)
   const [feedbackSent, setFeedbackSent] = useState(false)
   const [activeTxData, setActiveTxData] = useState<string | null>(null)
@@ -311,7 +317,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
   }
 
   const triggerFeedback = (transactionId: string) => {
-      setActiveTxData(transactionId)
+      writeComment("");warn("");setActiveTxData(transactionId)
       setRatings({ food: 0, service: 0, ambience: 0, value: 0 })
       setSelectedDishIds([])
       setIssueDishIds([])
@@ -332,7 +338,8 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
 
   const submitFeedback = async (mode: "NORMAL" | "ENHANCED") => {
     const userId = localStorage.getItem("loyalty_user_id")
-    if (!allRated || !activeTxData) return
+    if (!allRated || !activeTxData || sending) return
+    setSending(true);warn("")
 
     try {
       ignoreNextTriggerRef.current = true
@@ -343,7 +350,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
           userId,
           restaurantId,
           ratings,
-          transactionId: activeTxData,
+          transactionId: activeTxData,comment,
           favoriteDishIds: selectedDishIds,
           feedbackMode: mode,
           issueDishIds: mode === "ENHANCED" ? issueDishIds : [],
@@ -363,16 +370,19 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
           setShowFeedbackModal(false)
           fetchWalletContent()
         }, 2000)
-      }
+      }else warn((await res.json()).error||"Unable to save feedback.")
     } catch {
-      /* network error — silent */
-    }
+      warn("Connection failed. Check your history before trying again.")
+    } finally {setSending(false)}
   }
 
   if (loading) return <div className="min-h-screen texture-bg flex items-center justify-center"><div className="w-10 h-10 rounded-full border-4 border-primary-200 border-t-primary-600 animate-spin"></div></div>
   if (!data || !data.membership) return <div className="min-h-screen texture-bg flex items-center justify-center p-6 text-center"><div className="glass-card p-6">Error loading wallet. Are you sure you joined this restaurant?</div></div>
 
   const points = data.membership?.pointsBalance || 0
+  const nextGoal=[...data.rewards].sort((a,b)=>a.pointsCost-b.pointsCost).find(r=>r.pointsCost>points)
+  const eligible=historyDocs[0]?.billAmount>0&&!historyDocs[0]?.hasFeedback?historyDocs[0]:null
+  const normal=data.restaurant?.normalFeedbackBonusPoints??10, enhanced=data.restaurant?.enhancedFeedbackBonusPoints??15
   const rule = data.restaurant ? `Earn ${data.restaurant.pointsPerCurrencyUnit} Points for every ₹${data.restaurant.currencyUnit} spent` : ""
 
   // ─── TIER helpers (client-side) ───────────────────────────────────────────
@@ -612,6 +622,8 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
           {activeTab === "wallet" && (
              <div className="animate-in slide-in-from-bottom-4 duration-300">
                 
+                {eligible&&<div className="rv-tool"><strong>How was your ₹{eligible.billAmount} visit?</strong><p>{new Date(eligible.createdAt).toLocaleDateString('en-IN')} · Standard +{normal} pts · Enhanced +{enhanced} pts</p><button className="primary" onClick={()=>triggerFeedback(eligible.id)}>Rate this visit</button></div>}
+                {data.rewards.length>0&&<div className="rounded-2xl bg-violet-50 p-4 mb-4 text-violet-950 text-sm"><strong>{nextGoal?(nextGoal.pointsCost-points)+" points to "+nextGoal.name:"You can afford any one reward"}</strong>{nextGoal&&<progress className="block w-full accent-violet-600 my-2" value={points} max={nextGoal.pointsCost}/>}<a className="underline" href="#rewards-list">View rewards</a></div>}
                 {/* 3a. New Points Hero Card (Inspired by Ref 2) */}
                 <div className="bg-white rounded-[2rem] p-6 mb-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-gray-100 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-40 h-40 bg-primary-100 rounded-full blur-[60px] opacity-40 pointer-events-none -mr-10 -mt-10"></div>
@@ -944,7 +956,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
                     <div className="absolute top-0 right-0 w-32 h-32 bg-white rounded-full blur-[60px] opacity-20 pointer-events-none"></div>
                     <Star className="w-8 h-8 text-primary-200 mb-3" />
                     <h3 className="text-xl font-black mb-1">Rate Your Visits</h3>
-                    <p className="text-primary-100 text-sm font-medium leading-snug">Help us improve by selecting your favorite dish from past visits. Earn <strong className="text-white">+10 Points</strong> for every feedback submitted!</p>
+                    <p className="text-primary-100 text-sm font-medium leading-snug">Review each paid visit once. Standard +{normal} points · Enhanced +{enhanced} points.</p>
                 </div>
 
                 <div className="space-y-4">
@@ -986,6 +998,8 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
                                                   )
                                                 })}
                                             </div>
+                                            {tx.feedbackData.comment&&<p className="break-words text-sm text-gray-700">{tx.feedbackData.comment}</p>}
+                                            {tx.feedbackData.points!=null&&<a className="rv-link" href="/c/inbox">Feedback +{tx.feedbackData.points} points · Check replies →</a>}
                                             {tx.feedbackData.favoriteDishIds && tx.feedbackData.favoriteDishIds.length > 0 && (
                                                 <div className="flex flex-wrap gap-2">
                                                     {tx.feedbackData.favoriteDishIds.map((dishId: string) => {
@@ -1004,7 +1018,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
                                             onClick={() => triggerFeedback(tx.id)}
                                             className="w-full flex items-center justify-between bg-primary-50 hover:bg-primary-100 text-primary-700 font-bold text-sm px-4 py-3 rounded-xl transition-colors border border-primary-200/50"
                                         >
-                                            <span>Rate Visit &amp; Earn Points</span>
+                                            <span>Rate visit · +{normal} or +{enhanced} pts</span>
                                             <ChevronRight className="w-4 h-4" />
                                         </button>
                                     )}
@@ -1019,10 +1033,11 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
 
       {/* Gamified Feedback Modal */}
       {showFeedbackModal && (
-        <div className="fixed inset-0 bg-primary-950/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
-            <div className="bg-white/95 backdrop-blur-2xl border border-white/50 w-full max-w-sm rounded-[2.5rem] p-6 pb-8 shadow-2xl animate-in slide-in-from-bottom-10 shadow-primary-900/50 relative overflow-hidden">
+        <div className="fixed inset-0 bg-primary-950/50 backdrop-blur-sm z-[1500] flex items-end sm:items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
+            <div className="bg-white/95 backdrop-blur-2xl border border-white/50 w-full max-w-sm rounded-[2.5rem] p-6 pb-8 shadow-2xl animate-in slide-in-from-bottom-10 shadow-primary-900/50 relative max-h-[90dvh] overflow-y-auto">
                 <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-amber-300 via-orange-300 to-transparent opacity-20 blur-2xl pointer-events-none"></div>
 
+                {reviewError&&<p role="alert" className="sticky top-0 z-30 bg-red-50 p-3 text-red-800">{reviewError}</p>}
                 {/* Step indicator */}
                 {feedbackStep < 5 && (
                   <div className="flex justify-center gap-2 mb-5">
@@ -1045,7 +1060,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
                     </div>
                     <h3 className="text-2xl font-black text-center mb-1 text-gray-900 tracking-tight">Rate Your Visit</h3>
                     <p className="text-center text-primary-600 mb-6 text-sm font-bold bg-primary-50 rounded-xl px-4 py-1.5 max-w-max mx-auto">
-                        +10 Bonus Points!
+                        Standard +{normal} · Enhanced +{enhanced} points
                     </p>
 
                     <div className="space-y-4 mb-6">
@@ -1057,7 +1072,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
                           </div>
                           <div className="flex gap-1.5">
                             {[1,2,3,4,5].map(s => (
-                              <button key={s} onClick={() => setRatings(r => ({...r, [key]: s}))} className="flex-1 py-1.5 transition-all duration-200 hover:scale-110 active:scale-95">
+                              <button aria-label={key+" "+s} key={s} onClick={() => setRatings(r => ({...r, [key]: s}))} className="flex-1 py-1.5 transition-all duration-200 hover:scale-110 active:scale-95">
                                 <Star className={`w-full h-5 drop-shadow-sm transition-colors duration-200 ${ratings[key] >= s ? 'fill-amber-400 text-amber-500' : 'text-gray-200 fill-gray-100'}`} />
                               </button>
                             ))}
@@ -1068,7 +1083,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
 
                     <button
                       onClick={() => setFeedbackStep(2)}
-                      disabled={!allRated}
+                      disabled={!allRated||sending}
                       className={`w-full py-4 rounded-2xl font-black tracking-wide text-sm transition-all duration-300 ${allRated ? 'bg-gray-900 text-white shadow-xl shadow-gray-900/30 hover:bg-black active:scale-95' : 'bg-gray-100 text-gray-400 pointer-events-none'}`}
                     >
                       Next → Pick Favourites
@@ -1120,10 +1135,11 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
                       })}
                     </div>
 
+                    <label className="text-sm font-semibold block mb-4">Comment for the café (optional)<textarea value={comment} onChange={e=>writeComment(e.target.value)} maxLength={600} rows={2} className="block w-full mt-2 rounded-xl bg-gray-50 border border-gray-200 p-3" /></label>
                     <div className="space-y-3">
                       <button
                         onClick={() => submitFeedback("NORMAL")}
-                        disabled={!allRated}
+                        disabled={!allRated||sending}
                         className="w-full py-4 rounded-2xl font-black tracking-wide text-sm bg-gray-900 text-white shadow-xl shadow-gray-900/30 hover:bg-black active:scale-95 transition-all duration-300"
                       >
                         Submit Normal &amp; Claim +{data.restaurant?.normalFeedbackBonusPoints ?? 10} points
@@ -1136,7 +1152,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
                           setMicroIssues({ food: [], service: [], ambience: [], value: [] })
                           setFeedbackStep(3)
                         }}
-                        disabled={!allRated}
+                        disabled={!allRated||sending}
                         className="w-full py-4 rounded-2xl font-black tracking-wide text-sm bg-primary-50 text-primary-700 border border-primary-200 shadow-sm hover:bg-primary-100 active:scale-95 transition-all duration-300"
                       >
                         Enhanced feedback (+{data.restaurant?.enhancedFeedbackBonusPoints ?? 15}) — takes ~30s
@@ -1283,7 +1299,7 @@ export default function TabbedWalletPage({ params }: { params: Promise<{ "restau
                     })()}
 
                     <button
-                      onClick={() => submitFeedback("ENHANCED")}
+                      disabled={sending} onClick={() => submitFeedback("ENHANCED")}
                       className="w-full py-4 rounded-2xl font-black tracking-wide text-sm bg-primary-700 text-white shadow-xl shadow-primary-700/20 hover:bg-primary-800 active:scale-95 transition-all duration-300"
                     >
                       Submit Enhanced &amp; Claim +{data.restaurant?.enhancedFeedbackBonusPoints ?? 15} points

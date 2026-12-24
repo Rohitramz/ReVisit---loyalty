@@ -68,8 +68,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const normalFeedbackBonusPoints = Number(body?.normalFeedbackBonusPoints)
     const enhancedFeedbackBonusPoints = Number(body?.enhancedFeedbackBonusPoints)
 
-    if (!Number.isFinite(normalFeedbackBonusPoints) || !Number.isFinite(enhancedFeedbackBonusPoints)) {
-      return NextResponse.json({ success: false, error: "Invalid payload" }, { status: 400 })
+    if (![normalFeedbackBonusPoints,enhancedFeedbackBonusPoints].every(n=>Number.isInteger(n)&&n>=0&&n<=1000000)) {
+      return NextResponse.json({ success: false, error: "Enter whole points from 0 to 1,000,000." }, { status: 400 })
     }
 
     // Keep it sane.

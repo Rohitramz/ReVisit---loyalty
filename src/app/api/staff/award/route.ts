@@ -1,3 +1,4 @@
+import {earn} from "@/lib/earn"
 import {allow,denied,newCode} from "@/lib/review"
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
@@ -58,14 +59,12 @@ export async function POST(req: Request) {
     const multiplier = currentTier.multiplier
 
     // 4. Calculate points based on restaurant rules, then apply tier multiplier
-    const factor = restaurant.pointsPerCurrencyUnit / restaurant.currencyUnit
-    const basePoints = Math.floor(billAmount * factor)
-
+    const {base:basePoints,points:pointsAwarded}=earn(billAmount,restaurant,multiplier)
     if (basePoints <= 0) {
       return NextResponse.json({ error: "Bill amount too low to earn points." }, { status: 400 })
     }
     
-    const pointsAwarded = Math.floor(basePoints * multiplier)
+
 
     // 5. Check if this is the first EARN transaction (for welcome bonus via staff)
     const existingEarns = await prisma.transaction.count({
@@ -129,7 +128,7 @@ export async function POST(req: Request) {
       restaurantId: restaurant.id,
       kind: "SYSTEM",
       title: `Visit #${newVisitCount} stamped — +${pointsAwarded} pts`,
-      body: `Bill ₹${Number(billAmount).toFixed(0)} · ${multiplier}× ${currentTier.name} rate. Keep going to unlock better tiers and milestone rewards.`,
+      body: `Bill ₹${Number(billAmount).toFixed(0)} · ${multiplier}× ${currentTier.name} rate. Rate this visit for ${restaurant.normalFeedbackBonusPoints} points or leave enhanced feedback for ${restaurant.enhancedFeedbackBonusPoints}.`,
       ctaLabel: "View wallet",
       ctaHref: `/c/${restaurant.id}`,
     })
