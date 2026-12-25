@@ -6,7 +6,7 @@ type Item = {
   bill: number;
   date: string;
   submitted: string;
-  score: number;
+  score: number;itemRatings:string[];
   ratings: Record<string, number>;
   comment: string;
   mode: string;
@@ -232,7 +232,7 @@ export function Cases({ pin }: { pin: string }) {
             {active.likes.length > 0 && (
               <p>Favourites · {active.likes.join(", ")}</p>
             )}
-            {active.issues.length > 0 && (
+            {active.itemRatings.map(i=><p className="font-semibold" key={i}>{i}</p>)}{active.issues.length > 0 && (
               <p>Flagged dishes · {active.issues.join(", ")}</p>
             )}
             {active.details.length > 0 && (

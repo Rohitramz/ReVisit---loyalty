@@ -1,221 +1,238 @@
-import {automatic} from "@/lib/journeys"
-import {earn} from "@/lib/earn"
-import {allow,denied,newCode} from "@/lib/review"
-import { NextResponse } from 'next/server'
-import prisma from '@/lib/prisma'
-import { getTierConfig, getCurrentTier } from '@/lib/tiers'
-import { createMessage } from '@/lib/inbox'
-
-// Generates a random 6-character alphanumeric code
-function generateCode(): string {
-  return Math.random().toString(36).substring(2, 8).toUpperCase()
-}
-
+import { automatic } from "@/lib/journeys";
+import { workspace, newCode, denied } from "@/lib/review";
+import { preview, stampsFor, Rule, Line } from "@/lib/club";
+import { getTierConfig, getCurrentTier } from "@/lib/tiers";
+import prisma from "@/lib/prisma";
+class Problem extends Error {}
 export async function POST(req: Request) {
-  if(!await allow(req,"staff"))return denied()
+  const c = await workspace();
+  if (!c) return denied();
+  const { restaurantId, member, items, code, key } = await req.json();
+  if (
+    restaurantId !== c.id ||
+    typeof member !== "string" ||
+    typeof key !== "string" ||
+    !/^[a-zA-Z0-9-]{16,64}$/.test(key) ||
+    (code && typeof code !== "string")
+  )
+    return denied();
+  const bad = (error: string) => Response.json({ error }, { status: 400 });
+  if (
+    !Array.isArray(items) ||
+    !items.length ||
+    items.length > 50 ||
+    items.some(
+      (x) =>
+        !x ||
+        typeof x.id !== "string" ||
+        !Number.isInteger(x.qty) ||
+        x.qty < 1 ||
+        x.qty > 20,
+    ) ||
+    new Set(items.map((x) => x.id)).size !== items.length
+  )
+    return bad("Select valid items and quantities.");
+  const reference = "sale:" + c.id + ":" + key;
   try {
-    const { phone, billAmount, restaurantId: reqRestaurantId } = await req.json()
-
-    if (!phone || !Number.isFinite(billAmount) || billAmount <= 0 || billAmount > 1000000) {
-      return NextResponse.json({ error: "Invalid input" }, { status: 400 })
-    }
-
-    // 1. Get the restaurant — use provided ID or fall back to first in DB
-    const restaurant = await prisma.restaurant.findUnique({ where: { id: reqRestaurantId } })
-    
-    if (!restaurant) {
-      return NextResponse.json({ error: "No active restaurant found in system." }, { status: 500 })
-    }
-
-    // 2. Find or create user
-    let user = await prisma.user.findUnique({
-      where: { phoneNumber: phone }
-    })
-
-    if (!user) {
-      user = await prisma.user.create({
-        data: { phoneNumber: phone, name: "New Customer" }
-      })
-    }
-
-    // 3. Find or create membership
-    let membership = await prisma.membership.findUnique({
-      where: {
-        userId_restaurantId: { userId: user.id, restaurantId: restaurant.id }
-      }
-    })
-
-    const isNewMembership = !membership
-
-    if (!membership) {
-      membership = await prisma.membership.create({
-        data: { userId: user.id, restaurantId: restaurant.id, pointsBalance: 0, lifetimePointsEarned: 0 }
-      })
-    }
-
-    // ─── TIER SYSTEM ──────────────────────────────────────────────────────────
-    // Determine current tier from lifetimePointsEarned and apply multiplier
-    const tiers = getTierConfig(restaurant.tierConfig)
-    const currentTier = getCurrentTier(membership.lifetimePointsEarned, tiers)
-    const multiplier = currentTier.multiplier
-
-    // 4. Calculate points based on restaurant rules, then apply tier multiplier
-    const {base:basePoints,points:pointsAwarded}=earn(billAmount,restaurant,multiplier)
-    if (basePoints <= 0) {
-      return NextResponse.json({ error: "Bill amount too low to earn points." }, { status: 400 })
-    }
-    
-
-
-    // 5. Check if this is the first EARN transaction (for welcome bonus via staff)
-    const existingEarns = await prisma.transaction.count({
-      where: { membershipId: membership.id, type: "EARN" }
-    })
-    const isFirstVisit = existingEarns === 0
-    const newVisitCount = existingEarns + 1 // The visit count AFTER this transaction
-
-    // 6. Build all DB operations
-    const ops: any[] = [
-      // Award points and update lifetime tracking
-      prisma.membership.update({
-        where: { id: membership.id },
-        data: {
-          pointsBalance: { increment: pointsAwarded },
-          lifetimePointsEarned: { increment: pointsAwarded }
+    const result = await prisma.$transaction(
+      async (db) => {
+        const lock = await db.membership.updateMany({
+          where: { id: member, restaurantId },
+          data: { updatedAt: new Date() },
+        });
+        if (!lock.count)
+          throw new Problem("Select a member of this restaurant.");
+        const existing = await db.transaction.findUnique({
+          where: { reference },
+        });
+        if (existing) {
+          if (existing.membershipId !== member)
+            throw new Problem("Order already submitted.");
+          return {
+            id: existing.id,
+            repeat: true,
+            receipt: JSON.parse(existing.receipt!),
+          };
         }
-      }),
-      prisma.transaction.create({
-        data: {
-          membershipId: membership.id,
-          billAmount: billAmount,
-          pointsAwarded: pointsAwarded,
-          type: "EARN",
-          visitNumber: newVisitCount
-        }
-      })
-    ]
-
-    // 7. Welcome bonus (first visit via staff, new membership)
-    let bonusAwarded = 0
-    if (isFirstVisit && isNewMembership && restaurant.welcomeBonus > 0) {
-      bonusAwarded = restaurant.welcomeBonus
-      let expiresAt = null
-      if (restaurant.bonusExpiryDays) {
-        expiresAt = new Date()
-        expiresAt.setDate(expiresAt.getDate() + restaurant.bonusExpiryDays)
-      }
-      ops.push(
-        prisma.membership.update({
-          where: { id: membership.id },
-          data: { pointsBalance: { increment: bonusAwarded } }
-        }),
-        prisma.transaction.create({
+        const m = await db.membership.findUniqueOrThrow({
+          where: { id: member },
+          include: {
+            restaurant: {
+              include: {
+                menuItems: true,
+                rewards: { where: { isActive: true } },
+              },
+            },
+          },
+        });
+        const s = m.restaurant;
+        const lines: Line[] = items.map(
+          ({ id, qty }: { id: string; qty: number }) => {
+            const x = s.menuItems.find((i) => i.id === id);
+            if (!x) throw new Problem("Menu changed. Refresh checkout.");
+            return { id, qty, name: x.name, price: x.price };
+          },
+        );
+        const now = new Date();
+        const v = code
+          ? await db.offerRedemption.findFirst({
+              where: {
+                membershipId: member,
+                restaurantId,
+                code,
+                status: "PENDING",
+              },
+              include: { offer: true },
+            })
+          : null;
+        if (
+          code &&
+          (!v ||
+            (v.expiresAt && v.expiresAt <= now) ||
+            !v.offer.isActive ||
+            (v.offer.endsAt && v.offer.endsAt <= now) ||
+            (v.offer.startsAt && v.offer.startsAt > now))
+        )
+          throw new Problem("Voucher unavailable for this customer.");
+        const tier = getCurrentTier(
+          m.lifetimePointsEarned,
+          getTierConfig(s.tierConfig),
+        );
+        const q = preview(lines, s, tier.multiplier, v?.offer);
+        if (q.gross < q.minimum || q.net <= 0)
+          throw new Problem("Check the minimum bill and amount payable.");
+        if (v)
+          await db.offerRedemption.update({
+            where: { id: v.id, status: "PENDING" },
+            data: {
+              billAmount: q.gross,
+              discount: v.offer.type === "FREE_ITEM" ? null : q.discount,
+              status: "COMPLETED",
+              completedAt: now,
+            },
+          });
+        const visitNumber =
+          1 +
+          (await db.transaction.count({
+            where: { membershipId: member, type: "EARN" },
+          }));
+        const rule = JSON.parse(s.stampRule || "null") as Rule | null;
+        const { stamps, cycles, left } = stampsFor(rule, lines, m.stamps);
+        const bonus = q.bonus + (visitNumber === 1 ? s.welcomeBonus : 0);
+        const receipt = {
+          lines,
+          ...q,
+          bonus,
+          stamps,
+          cycles,
+          offer: v?.offer.name,
+        };
+        const sale = await db.transaction.create({
           data: {
-            membershipId: membership.id,
-            billAmount: 0,
-            pointsAwarded: bonusAwarded,
-            type: "BONUS",
-            expiresAt
-          }
-        })
-      )
-    }
-
-    await prisma.$transaction(ops)
-
-    // Inbox: visit stamped (always)
-    await createMessage({
-      membershipId: membership.id,
-      restaurantId: restaurant.id,
-      kind: "SYSTEM",
-      title: `Visit #${newVisitCount} stamped — +${pointsAwarded} pts`,
-      body: `Bill ₹${Number(billAmount).toFixed(0)} · ${multiplier}× ${currentTier.name} rate. Rate this visit for ${restaurant.normalFeedbackBonusPoints} points or leave enhanced feedback for ${restaurant.enhancedFeedbackBonusPoints}.`,
-      ctaLabel: "View wallet",
-      ctaHref: `/c/${restaurant.id}`,
-    })
-
-    // ─── MILESTONE SYSTEM ─────────────────────────────────────────────────────
-    // Check after writing the EARN transaction whether this visit is a milestone
-    let milestoneTrigger: { visitNumber: number; rewardName: string; redemptionCode: string } | null = null
-
-    if (
-      restaurant.milestoneEvery &&
-      restaurant.milestoneEvery > 0 &&
-      newVisitCount % restaurant.milestoneEvery === 0 &&
-      restaurant.milestoneRewardId
-    ) {
-      const milestoneReward = await prisma.reward.findUnique({
-        where: { id: restaurant.milestoneRewardId }
-      })
-
-      if (milestoneReward && milestoneReward.restaurantId===restaurant.id && milestoneReward.isActive) {
-        // Generate a unique redemption code (ensure uniqueness)
-        let code = newCode()
-        let attempt = 0
-        while (attempt < 10) {
-          const existing = await prisma.redemption.findUnique({ where: { redemptionCode: code } })
-          if (!existing) break
-          code = newCode()
-          attempt++
-        }
-
-        await prisma.$transaction([
-          prisma.redemption.create({
+            membershipId: member,
+            reference,
+            type: "EARN",
+            billAmount: q.net,
+            pointsAwarded: q.points,
+            visitNumber,
+            receipt: JSON.stringify(receipt),
+          },
+        });
+        await db.membership.update({
+          where: { id: member },
+          data: {
+            pointsBalance: { increment: q.points + bonus },
+            lifetimePointsEarned: { increment: q.points },
+            stamps: left,
+            stampCycles: { increment: cycles },
+          },
+        });
+        if (bonus)
+          await db.transaction.create({
             data: {
-              membershipId: membership.id,
-              rewardId: milestoneReward.id, cost:0, source:"MILESTONE",
-              redemptionCode: code,
-              status: "PENDING"
-            }
-          }),
-          prisma.transaction.create({
-            data: {
-              membershipId: membership.id,
+              membershipId: member,
               billAmount: 0,
-              pointsAwarded: 0,
+              pointsAwarded: bonus,
+              type: "BONUS",
+              description: "Visit bonus",
+              expiresAt:
+                visitNumber === 1 && s.bonusExpiryDays
+                  ? new Date(+now + s.bonusExpiryDays * 86400000)
+                  : null,
+            },
+          });
+        const gifts = Array.from({ length: cycles }, () => ({
+          id: rule!.rewardId,
+          source: "STAMP",
+        }));
+        if (
+          s.milestoneEvery &&
+          visitNumber % s.milestoneEvery === 0 &&
+          s.milestoneRewardId &&
+          s.rewards.some((r) => r.id === s.milestoneRewardId)
+        )
+          gifts.push({ id: s.milestoneRewardId, source: "MILESTONE" });
+        if (gifts.some((g) => !s.rewards.some((r) => r.id === g.id)))
+          throw new Problem("The owner needs to update the stamp reward.");
+        if (gifts.length) {
+          await db.redemption.createMany({
+            data: gifts.map((g) => ({
+              membershipId: member,
+              rewardId: g.id,
+              cost: 0,
+              source: g.source,
+              redemptionCode: newCode(),
+            })),
+          });
+          await db.transaction.createMany({
+            data: gifts.map((g) => ({
+              membershipId: member,
+              visitNumber,
+              billAmount: 0,
               type: "MILESTONE",
-              visitNumber: newVisitCount
-            }
-          })
-        ])
-
-        milestoneTrigger = {
-          visitNumber: newVisitCount,
-          rewardName: milestoneReward.name,
-          redemptionCode: code
+              pointsAwarded: 0,
+              description:
+                (g.source === "STAMP" ? "Stamp card" : "Visit milestone") +
+                " · " +
+                s.rewards.find((r) => r.id === g.id)!.name,
+            })),
+          });
         }
-
-        // Inbox: milestone unlocked
-        await createMessage({
-          membershipId: membership.id,
-          restaurantId: restaurant.id,
-          kind: "OFFER",
-          title: `Milestone unlocked — free ${milestoneReward.name}`,
-          body: `You hit visit #${newVisitCount}. A free “${milestoneReward.name}” is ready. Open your wallet to show the code.`,
-          ctaLabel: "Show code",
-          ctaHref: `/c/${restaurant.id}`,
-        })
-      }
-    }
-
-    const updatedMembership = await prisma.membership.findUnique({ where: { id: membership.id } })
-
-    await automatic(restaurant.id,["welcome","thanks","goal"],membership.id)
-    return NextResponse.json({ 
-      success: true, 
-      pointsAwarded, 
-      bonusAwarded,
-      newBalance: updatedMembership?.pointsBalance ?? 0,
-      // Tier info
-      tier: currentTier.name,
-      tierMultiplier: multiplier,
-      newLifetimePoints: updatedMembership?.lifetimePointsEarned ?? 0,
-      // Milestone info (null if not triggered)
-      milestoneTrigger
-    }, { status: 200 })
-
-  } catch (error: any) {
-    console.error("Award Points Error:", error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+        await db.message.create({
+          data: {
+            membershipId: member,
+            restaurantId,
+            title:
+              "Visit " + visitNumber + " · +" + (q.points + bonus) + " points",
+            body:
+              "₹" +
+              q.net +
+              " · " +
+              stamps +
+              " stamps. " +
+              (gifts.length ? gifts.length + " free reward(s) ready. " : "") +
+              "Rate your order for " +
+              s.normalFeedbackBonusPoints +
+              " or " +
+              s.enhancedFeedbackBonusPoints +
+              " points.",
+            ctaHref: "/c/" + restaurantId + "?rate=" + sale.id,
+            ctaLabel: "Rate visit",
+          },
+        });
+        return { id: sale.id, receipt, repeat: false };
+      },
+      { timeout: 12000 },
+    );
+    if (!result.repeat)
+      await automatic(c.id, ["welcome", "thanks", "goal"], member);
+    return Response.json(result);
+  } catch (e) {
+    if (!(e instanceof Problem)) console.error(e);
+    return bad(
+      e instanceof Problem
+        ? e.message
+        : "Checkout failed. Refresh and retry the same order.",
+    );
   }
 }

@@ -9,10 +9,16 @@ export const newCode = () => randomBytes(5).toString("hex").toUpperCase();
 export async function workspace() {
   const key = (await cookies()).get(cookieName)?.value;
   if (!key) return null;
-  return prisma.restaurant.findFirst({
+  const root=await prisma.restaurant.findFirst({
     where: { reviewHash: digest(key), reviewUntil: { gt: new Date() } },
-    select: { id: true, dashboardPin: true },
+    select: { id: true, dashboardPin: true,demoGroup:true },
   });
+  if(!root)return null
+  const group=root.demoGroup||root.id
+  const cafes=await prisma.restaurant.findMany({where:{OR:[{id:root.id},{demoGroup:group}],reviewUntil:{gt:new Date()}},select:{id:true,name:true,dashboardPin:true},orderBy:{name:'asc'}})
+  const selected=(await cookies()).get('rv_cafe')?.value
+  const current=cafes.find(x=>x.id===selected)||cafes.find(x=>x.id===root.id)
+  return current?{...current,cafes,group}:null
 }
 export const denied = () =>
   Response.json(

@@ -1,364 +1,497 @@
-"use client"
-
-import {Scanner} from "@/components/Passes"
-import { useEffect, useState } from "react"
-import { CheckCircle2, Gift, XCircle, Search, Trophy, PartyPopper } from "lucide-react"
-import { ReVisitLogo } from "@/components/ReVisitLogo"
-import { TIER_ICON } from "@/lib/tiers"
-
-export default function StaffPage() {
-  const [restaurantId, setRestaurantId] = useState("")
+"use client";
+import { useEffect, useState, useRef } from "react";
+import {
+  Plus,
+  Minus,
+  ScanLine,
+  Camera,
+  Check,
+  ShoppingBag,
+  ImageUp,
+  Coffee,
+  Croissant,
+  Utensils,
+  Cookie,
+  Salad,
+} from "lucide-react";
+import jsQR from "jsqr";
+import { api, Roles, Waiting, Sheet, Mark, useCards } from "@/components/Club";
+import { numberFor, preview, stampsFor, Receipt } from "@/lib/club";
+type Member = {
+  id: string;
+  user: { id: string; name: string; phoneNumber: string };
+};
+function Scan({ accept }: { accept: (s: string) => void }) {
+  const video = useRef<HTMLVideoElement>(null),
+    [info, say] = useState(""),
+    [live, on] = useState(false);
+  const ref = useRef(accept);
+  ref.current = accept;
+  function decode(source: CanvasImageSource, w: number, h: number) {
+    const canvas = document.createElement("canvas"),
+      scale = Math.min(1, 1100 / Math.max(w, h));
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const result = jsQR(
+      ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+      canvas.width,
+      canvas.height,
+    );
+    if (result) {
+      ref.current(result.data);
+      return true;
+    }
+  }
   useEffect(() => {
-    if (typeof window === "undefined") return
-    const rid = new URLSearchParams(window.location.search).get("restaurantId") ?? ""
-    setRestaurantId(rid)
-    setPhone(sessionStorage.getItem("sample_phone")||"")
-    const raw=sessionStorage.getItem("pending_ticket")
-    if(raw){const t=JSON.parse(raw);sessionStorage.removeItem("pending_ticket")
-    if(t.kind==="offer"){setOfferCode(t.code);setActiveTab("offer")}else{setRedemptionCode(t.code);setActiveTab("redeem")}}
-
-  }, [])
-  const [activeTab, setActiveTab] = useState<"award" | "redeem" | "offer">("award")
-  const [phone, setPhone] = useState("")
-  const [amount, setAmount] = useState("")
-  const [redemptionCode, setRedemptionCode] = useState("")
-  const [offerCode, setOfferCode] = useState("")
-  const [offerBillAmount, setOfferBillAmount] = useState("")
-  
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
-  const [message, setMessage] = useState("")
-  const [awardResult, setAwardResult] = useState<{
-    pointsAwarded: number
-    bonusAwarded: number
-    newBalance: number
-    tier: string
-    tierMultiplier: number
-    newLifetimePoints: number
-    milestoneTrigger: { visitNumber: number; rewardName: string; redemptionCode: string } | null
-  } | null>(null)
-
-  const handleAward = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setStatus("loading")
-    setMessage("")
-    setAwardResult(null)
-
-    try {
-      const res = await fetch("/api/staff/award", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, billAmount: parseFloat(amount), restaurantId: restaurantId || undefined })
-      })
-
-      const data = await res.json()
-      if (res.ok) {
-        setStatus("success")
-        setMessage(`Success! Awarded ${data.pointsAwarded} pts (${data.tierMultiplier}× ${data.tier} rate).`)
-        setAwardResult(data)
-        setPhone("")
-        setAmount("")
-      } else {
-        setStatus("error")
-        setMessage(data.error || "Failed to award points.")
+    if (!live) return;
+    let stopped = false,
+      stream: MediaStream | undefined,
+      timer: number;
+    const stop = () => stream?.getTracks().forEach((t) => t.stop());
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+        });
+        if (stopped) {
+          stop();
+          return;
+        }
+        const v = video.current!;
+        v.srcObject = stream;
+        await v.play();
+        if (stopped) return;
+        timer = window.setInterval(() => {
+          if (v.videoWidth && decode(v, v.videoWidth, v.videoHeight)) on(false);
+        }, 280);
+      } catch {
+        on(false);
+        say("Camera unavailable. Upload an image or type the code.");
       }
-    } catch (err) {
-      setStatus("error")
-      setMessage("Network error occurred.")
-    }
-  }
-
-  const handleRedeem = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setStatus("loading")
-    setMessage("")
-    setAwardResult(null)
-
-    try {
-      const res = await fetch("/api/staff/redeem", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ redemptionCode, restaurantId: restaurantId || undefined })
-      })
-
-      const data = await res.json()
-      if (res.ok) {
-        setStatus("success")
-        setMessage(`${data.rewardName} redeemed · ${data.cost===0?"Free milestone, no points deducted":data.cost+" points deducted"}`)
-        setRedemptionCode("")
-      } else {
-        setStatus("error")
-        setMessage(data.error || "Invalid or used code.")
-      }
-    } catch (err) {
-      setStatus("error")
-      setMessage("Network error occurred.")
-    }
-  }
-
-  const handleOfferRedeem = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setStatus("loading")
-    setMessage("")
-    setAwardResult(null)
-
-    try {
-      const res = await fetch("/api/staff/offer/redeem", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code: offerCode,
-          billAmount: offerBillAmount ? parseFloat(offerBillAmount) : undefined,
-          restaurantId: restaurantId || undefined,
-        }),
-      })
-
-      const data = await res.json()
-      if (res.ok && data.success) {
-        setStatus("success")
-        const bonus =
-          typeof data.bonusPointsGranted === "number" && data.bonusPointsGranted > 0
-            ? ` +${data.bonusPointsGranted} pts to wallet.`
-            : ""
-        const hint = data.staffHint ? ` ${data.staffHint}` : ""
-        setMessage(`Offer applied: ${data.offerName}.${bonus}${hint}`)
-        setOfferCode("")
-        setOfferBillAmount("")
-      } else {
-        setStatus("error")
-        setMessage(data.error || "Invalid or used offer code.")
-      }
-    } catch (err) {
-      setStatus("error")
-      setMessage("Network error occurred.")
-    }
-  }
-
+    })();
+    return () => {
+      stopped = true;
+      stop();
+      clearInterval(timer);
+    };
+  }, [live]);
   return (
-    <div className="min-h-screen bg-primary-50 px-3 sm:px-6 pt-6 pb-24 font-sans flex items-start justify-center">
-      <div className="w-full max-w-2xl">
-        <div className="text-center mb-5">
-          <ReVisitLogo size="lg" showTagline={false} className="justify-center mb-2" />
-          <p className="text-primary-600 font-bold text-sm tracking-wide">Staff Portal</p>
-          <p className="text-gray-500 text-sm mt-1">Enter bill amounts or redeem valid rewards</p>
-          {restaurantId && (
-            <p className="text-[11px] font-bold text-primary-700 mt-2 bg-primary-100 inline-block px-3 py-1 rounded-full">
-              Banyan Coffee · Sample
-            </p>
-          )}
+    <>
+      <div className="inline">
+        <button className="soft" onClick={() => on(!live)}>
+          <Camera size={17} />
+          {live ? "Stop" : "Live camera"}
+        </button>
+        <label className="soft">
+          <ImageUp size={17} />
+          Upload QR
+          <input
+            type="file"
+            className="sr-only"
+            accept="image/*"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              try {
+                const img = await createImageBitmap(file);
+                if (!decode(img, img.width, img.height)) throw Error();
+                img.close();
+              } catch {
+                say("Try a clear QR photo or type the code.");
+              }
+            }}
+          />
+        </label>
+      </div>
+      {live && (
+        <video className="w-full rounded-xl" playsInline muted ref={video} />
+      )}
+      <p>{info}</p>
+    </>
+  );
+}
+export default function Staff() {
+  const { c, load, error, say } = useCards();
+  const [members, set] = useState<Member[]>([]),
+    [qty, change] = useState<Record<string, number>>({}),
+    [category, filter] = useState("All"),
+    [scan, show] = useState(""),
+    [typed, type] = useState(""),
+    [voucher, apply] = useState(""),
+    [reward, check] = useState(""),
+    [busy, wait] = useState(false),
+    [result, done] = useState<Receipt | null>(null),
+    [msg, notify] = useState("");
+  const key = useRef("");
+  useEffect(() => {
+    api("review").then((d) => set(d?.memberships || []));
+    const raw = sessionStorage.getItem("pending_ticket");
+    if (raw) {
+      sessionStorage.removeItem("pending_ticket");
+      const x = JSON.parse(raw);
+      if (x.kind === "offer") apply(x.code);
+      if (x.kind === "reward") check(x.code);
+    }
+  }, []);
+  if (!c) return <Waiting error={error} />;
+  const card = c;
+  const lines = c.menu
+    .filter((i) => qty[i.id])
+    .map((i) => ({ ...i, qty: qty[i.id] }));
+  const offers = c.tickets.filter((x) => x.offer);
+  const selected = offers.find((x) => x.code === voucher);
+  const bill = preview(
+      lines,
+      c,
+      c.tier.multiplier,
+      selected?.offer || undefined,
+    ),
+    stamp = stampsFor(c.rule, lines, c.stamps);
+  function update(id: string, n: number) {
+    key.current = "";
+    change({ ...qty, [id]: Math.max(0, Math.min(20, n)) });
+  }
+  async function choose(m: Member) {
+    if (busy) return;
+    wait(true);
+    show("");
+    notify("");
+    type("");
+    change({});
+    check("");
+    apply("");
+    done(null);
+    key.current = "";
+    localStorage.setItem("loyalty_user_id", m.user.id);
+    sessionStorage.setItem("sample_phone", m.user.phoneNumber);
+    await load(m.user.id);
+    wait(false);
+  }
+  function identify(raw: string) {
+    const s = raw.trim().toUpperCase().replaceAll(" ", "");
+    if (scan === "Identify member") {
+      const m = members.find(
+        (x) =>
+          numberFor(x.id) === s.replace(/^RV:/, "") || x.user.phoneNumber === s,
+      );
+      if (m) {
+        void choose(m);
+        return;
+      }
+    } else {
+      const hit = card.tickets.find((x) => x.code === s);
+      if (hit) {
+        if (hit.offer) apply(hit.code);
+        else check(hit.code);
+        show("");
+        type("");
+        notify("");
+        return;
+      }
+    }
+    notify("Code not recognised for this restaurant or member.");
+  }
+  async function pay() {
+    if (busy) return;
+    key.current ||= crypto.randomUUID();
+    wait(true);
+    notify("");
+    try {
+      const res = await api("staff/award", {
+        restaurantId: card.id,
+        member: card.member,
+        key: key.current,
+        items: lines.map(({ id, qty }) => ({ id, qty })),
+        code: voucher,
+      });
+      done(res.receipt);
+      key.current = "";
+      change({});
+      apply("");
+      await load();
+    } catch (e) {
+      notify((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  async function redeem() {
+    wait(true);
+    try {
+      const r = await api("staff/redeem", {
+        restaurantId: card.id,
+        member: card.member,
+        redemptionCode: reward,
+      });
+      check("");
+      notify(r.rewardName + " redeemed · " + r.cost + " pts");
+      await load();
+    } catch (e) {
+      notify((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <main className="club till">
+      <header className="between brandbar">
+        <a href="/">
+          Re<span>Visit</span>
+        </a>
+        <Roles />
+      </header>
+      <div className="between welcome">
+        <div>
+          <small>STAFF CHECKOUT</small>
+          <h1>{c.name}</h1>
         </div>
-
-        <div className="card shadow-primary-500/10 border-primary-100">
-          {/* Tabs */}
-          <div className="flex p-1 bg-primary-100 rounded-2xl mb-8">
-            <button 
-              onClick={() => {setActiveTab("award"); setStatus("idle"); setMessage(""); setAwardResult(null);}}
-              className={`min-w-0 flex-1 py-3 px-1 rounded-xl font-semibold transition-all text-sm sm:text-lg ${activeTab === "award" ? "bg-white text-primary-800 shadow-sm" : "text-primary-600 hover:text-primary-800"}`}
-            >
-              Award Points
-            </button>
-            <button 
-              onClick={() => {setActiveTab("redeem"); setStatus("idle"); setMessage(""); setAwardResult(null);}}
-              className={`min-w-0 flex-1 py-3 px-1 rounded-xl font-semibold transition-all text-sm sm:text-lg ${activeTab === "redeem" ? "bg-white text-primary-800 shadow-sm" : "text-primary-600 hover:text-primary-800"}`}
-            >
-              Redeem Reward
-            </button>
-            <button 
-              onClick={() => {setActiveTab("offer"); setStatus("idle"); setMessage(""); setAwardResult(null);}}
-              className={`min-w-0 flex-1 py-3 px-1 rounded-xl font-semibold transition-all text-sm sm:text-lg ${activeTab === "offer" ? "bg-white text-primary-800 shadow-sm" : "text-primary-600 hover:text-primary-800"}`}
-            >
-              Redeem Offer
-            </button>
-          </div>
-
-          {/* ─── MILESTONE CELEBRATION BANNER ─────────────────────────────── */}
-          {status === "success" && awardResult?.milestoneTrigger && (
-            <div className="mb-6 p-5 bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 border-2 border-amber-300 rounded-2xl relative overflow-hidden animate-in slide-in-from-top-3 duration-500">
-              <div className="absolute top-[-30px] right-[-30px] w-32 h-32 bg-amber-300 blur-3xl opacity-30" />
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-12 h-12 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-400/30">
-                  <PartyPopper className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h3 className="font-black text-amber-900 text-lg leading-tight">
-                    🎉 Visit #{awardResult.milestoneTrigger.visitNumber} Milestone!
-                  </h3>
-                  <p className="text-amber-700 text-sm font-bold">Free reward unlocked!</p>
-                </div>
-              </div>
-              <p className="text-amber-800 text-sm font-semibold mb-3">
-                Hand the customer their free <strong>{awardResult.milestoneTrigger.rewardName}</strong> using the code below:
-              </p>
-              <div className="bg-white border-2 border-amber-300 rounded-xl px-6 py-3 text-center shadow-inner">
-                <p className="text-3xl font-mono font-black tracking-[0.3em] text-amber-900">
-                  {awardResult.milestoneTrigger.redemptionCode}
-                </p>
-              </div>
-              <p className="text-[11px] text-amber-600 font-medium mt-2 text-center">Use the Redeem tab to complete this transaction</p>
-            </div>
-          )}
-
-          {/* Status Message */}
-          {status === "success" && !awardResult?.milestoneTrigger && (
-            <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl flex items-center gap-3 animate-in slide-in-from-top-3 duration-300">
-              <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
-              <p className="font-semibold text-lg">{message}</p>
-            </div>
-          )}
-          {status === "success" && awardResult && !awardResult.milestoneTrigger && (
-            <div className="mb-6 -mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {/* Tier info */}
-              <div className="bg-white border border-gray-100 rounded-2xl p-3 text-center shadow-sm">
-                <p className="text-xl font-black">{TIER_ICON[awardResult.tier] ?? "🏅"}</p>
-                <p className="text-xs font-black text-gray-700 mt-0.5">{awardResult.tier}</p>
-                <p className="text-[10px] font-bold text-gray-400">{awardResult.tierMultiplier}× rate</p>
-              </div>
-              {/* Points awarded */}
-              <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3 text-center shadow-sm">
-                <p className="text-xl font-black text-emerald-700">+{awardResult.pointsAwarded}</p>
-                <p className="text-[10px] font-black text-emerald-600 uppercase tracking-wide mt-0.5">Pts Awarded</p>
-              </div>
-              {/* New balance */}
-              <div className="bg-primary-50 border border-primary-100 rounded-2xl p-3 text-center shadow-sm">
-                <p className="text-xl font-black text-primary-700">{awardResult.newBalance}</p>
-                <p className="text-[10px] font-black text-primary-600 uppercase tracking-wide mt-0.5">New Balance</p>
-              </div>
-            </div>
-          )}
-          {status === "error" && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 rounded-2xl flex items-center gap-3">
-              <XCircle className="w-6 h-6 text-red-600" />
-              <p className="font-semibold text-lg">{message}</p>
-            </div>
-          )}
-
-          {/* Award Form */}
-          {activeTab === "award" && (
-            <form onSubmit={handleAward} className="space-y-6">
-              <div>
-                <label className="block text-primary-900 font-medium mb-2 pl-2">Customer Phone Number</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-                    <Search className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <input 
-                    type="tel" 
-                    placeholder="e.g. 9876543210" 
-                    required 
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="input-field pl-12 text-lg"
-                  />
-                </div>
-              </div>
-              
-              <div>
-                <label className="block text-primary-900 font-medium mb-2 pl-2">Bill Amount (₹)</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-                    <span className="text-gray-400 font-medium text-lg">₹</span>
-                  </div>
-                  <input 
-                    type="number" 
-                    placeholder="0.00" 
-                    required 
-                    min="1"
-                    step="0.01"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    className="input-field pl-10 tracking-widest text-xl font-semibold"
-                  />
-                </div>
-              </div>
-
-              <button 
-                type="submit" 
-                disabled={status === "loading"}
-                className="btn-primary w-full text-lg mt-4 shadow-primary-500/30"
+        <Mark name={c.name} size={36} />
+      </div>
+      <div className="columns">
+        <div>
+          <section className="panel">
+            <div className="between">
+              <h3>Customer</h3>
+              <button
+                className="soft"
+                onClick={() => {
+                  notify("");
+                  show("Identify member");
+                }}
               >
-                {status === "loading" ? "Processing..." : "Award Points to Customer"}
+                <ScanLine size={17} />
+                Scan card
               </button>
-            </form>
-          )}
-
-          {/* Redeem Form */}
-          {activeTab === "redeem" && (
-            <form onSubmit={handleRedeem} className="space-y-6">
-              <div>
-                <Scanner fill={setRedemptionCode}/>
-                <label htmlFor="manual-Redemption" className="block text-primary-900 font-semibold mb-2 mt-4">Or enter the reward code</label>
-                <div className="relative">
-                  <div className="absolute z-10 inset-y-0 left-4 flex items-center pointer-events-none">
-                    <Gift className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <input
-                    type="text" 
-                    placeholder="Enter code"
-                    required 
-                    maxLength={10}
-                    id="manual-Redemption" value={redemptionCode}
-                    onChange={(e) => setRedemptionCode(e.target.value.toUpperCase())}
-                    className="input-field pl-12 text-center tracking-widest text-lg font-bold uppercase"
-                  />
-                </div>
+            </div>
+            <select
+              aria-label="Customer"
+              disabled={busy}
+              value={c.member}
+              onChange={(e) =>
+                choose(members.find((m) => m.id === e.target.value)!)
+              }
+            >
+              {members.map((m) => (
+                <option value={m.id} key={m.id}>
+                  {m.user.name} · {numberFor(m.id)}
+                </option>
+              ))}
+            </select>
+            <p>
+              {c.tier.name} · {c.points} pts · {c.stamps} stamps ·{" "}
+              {c.tickets.length} active codes
+            </p>
+          </section>
+          <section className="panel">
+            <h3>Menu</h3>
+            <div className="pills">
+              {["All", ...new Set(c.menu.map((x) => x.category))].map((x) => (
+                <button
+                  aria-pressed={category === x}
+                  key={x}
+                  onClick={() => filter(x || "All")}
+                >
+                  {x}
+                </button>
+              ))}
+            </div>
+            <div className="products">
+              {c.menu
+                .filter((x) => category === "All" || category === x.category)
+                .map((x) => {
+                  const Icon = /coffee|tea|drinks/i.test(x.category || "")
+                    ? Coffee
+                    : /pastry|bakery/i.test(x.category || "")
+                      ? Croissant
+                      : /cookies|dessert/i.test(x.category || "")
+                        ? Cookie
+                        : /sides/i.test(x.category || "")
+                          ? Salad
+                          : Utensils;
+                  return (
+                    <button
+                      key={x.id}
+                      aria-label={"Add " + x.name}
+                      disabled={busy || qty[x.id] >= 20}
+                      className={qty[x.id] ? "picked" : ""}
+                      onClick={() => {
+                        done(null);
+                        update(x.id, (qty[x.id] || 0) + 1);
+                      }}
+                    >
+                      <span className="between">
+                        <Icon size={22} />
+                        {qty[x.id] ? qty[x.id] + " ×" : <Plus size={17} />}
+                      </span>
+                      <b>{x.name}</b>
+                      <small>
+                        ₹{x.price}
+                        {c.rule?.enabled && c.rule.items.includes(x.id)
+                          ? " · Stamp"
+                          : ""}
+                      </small>
+                    </button>
+                  );
+                })}
+            </div>
+          </section>
+        </div>
+        <div>
+          <section className="panel order">
+            <div className="between">
+              <h3>Current order</h3>
+              <ShoppingBag size={20} />
+            </div>
+            {!lines.length && <p>Tap menu items to add them to this order.</p>}
+            {lines.map((x) => (
+              <div key={x.id} className="row">
+                <span>
+                  <b>{x.name}</b>₹{x.price * x.qty}
+                </span>
+                <button
+                  disabled={busy}
+                  className="round"
+                  aria-label={"Remove " + x.name}
+                  onClick={() => update(x.id, x.qty - 1)}
+                >
+                  <Minus size={16} />
+                </button>
+                {x.qty}
+                <button
+                  disabled={busy || x.qty >= 20}
+                  className="round"
+                  aria-label={"Increase " + x.name}
+                  onClick={() => update(x.id, x.qty + 1)}
+                >
+                  <Plus size={16} />
+                </button>
               </div>
-
-              <button 
-                type="submit" 
-                disabled={status === "loading" || redemptionCode.length < 4}
-                className="btn-primary w-full text-lg mt-4 bg-gray-900 hover:bg-black shadow-gray-900/20"
+            ))}
+            <select
+              aria-label="Voucher"
+              disabled={busy}
+              value={voucher}
+              onChange={(e) => {
+                apply(e.target.value);
+                key.current = "";
+              }}
+            >
+              <option value="">No voucher</option>
+              {offers.map((o) => (
+                <option key={o.code} value={o.code}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+            {selected?.offer?.type === "FREE_ITEM" && (
+              <p>Hand over the complimentary item separately.</p>
+            )}
+            <div className="between">
+              <p>Subtotal</p>₹{bill.gross}
+            </div>
+            <div className="between">
+              <p>Discount</p>−₹{bill.discount}
+            </div>
+            <div className="between line">
+              <h3>Total</h3>
+              <h2>₹{bill.net}</h2>
+            </div>
+            <p>
+              +{bill.points + bill.bonus} points · +{stamp.stamps} stamps{" "}
+              {stamp.cycles ? " · " + stamp.cycles + " free rewards" : ""}
+            </p>
+            {bill.minimum > bill.gross && (
+              <p>Minimum ₹{bill.minimum} for this voucher</p>
+            )}
+            <button
+              className="solid"
+              disabled={
+                busy ||
+                bill.net <= 0 ||
+                bill.gross < bill.minimum ||
+                (!!voucher && !selected)
+              }
+              onClick={pay}
+            >
+              {busy ? "Updating…" : "Confirm transaction"}
+            </button>
+            <small>Demo only · No payment collected</small>
+            {result && (
+              <div className="success" role="status">
+                <Check /> Recorded · ₹{result.gross - result.discount} ·{" "}
+                {result.stamps} stamps
+                <a className="link" href={"/c/" + c.id}>
+                  Open {c.customer}’s wallet →
+                </a>
+              </div>
+            )}
+            {!scan && msg && <p role="status">{msg}</p>}
+          </section>
+          <section className="panel">
+            <div className="between">
+              <h3>Codes & rewards</h3>
+              <button
+                className="link"
+                onClick={() => {
+                  notify("");
+                  show("Scan or enter code");
+                }}
               >
-                {status === "loading" ? "Verifying..." : "Verify reward"}
+                Scan code
               </button>
-            </form>
-          )}
-
-          {/* Offer Redeem Form */}
-          {activeTab === "offer" && (
-            <form onSubmit={handleOfferRedeem} className="space-y-6">
-              <div>
-                <Scanner fill={setOfferCode}/>
-                <label htmlFor="manual-Offer" className="block text-primary-900 font-semibold mb-2 mt-4">Or enter the offer code</label>
-                <div className="relative">
-                  <div className="absolute z-10 inset-y-0 left-4 flex items-center pointer-events-none">
-                    <Gift className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <input
-                    type="text" 
-                    placeholder="Enter code"
-                    required 
-                    maxLength={10}
-                    id="manual-Offer" value={offerCode}
-                    onChange={(e) => setOfferCode(e.target.value.toUpperCase())}
-                    className="input-field pl-12 text-center tracking-widest text-lg font-bold uppercase"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-primary-900 font-medium mb-2 pl-2">Bill Amount (₹)</label>
-                <input
-                  type="number"
-                  placeholder="Optional (for min bill checks)"
-                  min="0"
-                  step="0.01"
-                  value={offerBillAmount}
-                  onChange={(e) => setOfferBillAmount(e.target.value)}
-                  className="input-field tracking-widest text-xl font-semibold"
-                />
-                <p className="text-xs text-gray-500 font-medium mt-2 pl-2">Some offers require a minimum bill (MVP rule check).</p>
-              </div>
-
-              <button 
-                type="submit" 
-                disabled={status === "loading" || offerCode.length < 4}
-                className="btn-primary w-full text-lg mt-4 bg-gray-900 hover:bg-black shadow-gray-900/20"
-              >
-                {status === "loading" ? "Verifying..." : "Validate & Apply Offer"}
-              </button>
-            </form>
-          )}
+            </div>
+            <select
+              aria-label="Reward"
+              value={reward}
+              onChange={(e) => check(e.target.value)}
+            >
+              <option value="">Choose a reward</option>
+              {c.tickets
+                .filter((x) => !x.offer)
+                .map((x) => (
+                  <option key={x.code} value={x.code}>
+                    {x.name} · {x.cost ? x.cost + " points" : "Free"} · {x.code}
+                  </option>
+                ))}
+            </select>
+            <button
+              className="soft wide"
+              disabled={!reward || busy}
+              onClick={redeem}
+            >
+              Redeem reward
+            </button>
+          </section>
         </div>
       </div>
-    </div>
-  )
+      {scan && (
+        <Sheet
+          title={scan}
+          close={() => {
+            show("");
+            type("");
+            notify("");
+          }}
+        >
+          <Scan accept={identify} />
+          <input
+            autoComplete="off"
+            placeholder={
+              scan === "Identify member"
+                ? "Membership number or phone"
+                : "Reward or voucher code"
+            }
+            value={typed}
+            onChange={(e) => type(e.target.value)}
+          />
+          <button className="solid" onClick={() => identify(typed)}>
+            Continue
+          </button>
+          <p>{msg}</p>
+        </Sheet>
+      )}
+    </main>
+  );
 }

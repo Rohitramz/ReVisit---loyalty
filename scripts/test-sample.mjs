@@ -26,16 +26,34 @@ const m = memberships[0],
 const wallet = () =>
   api("customer/wallet?userId=" + userId + "&restaurantId=" + restaurantId);
 const w = await wallet();
+const order = (member = m.id) => ({
+  member,
+  restaurantId,
+  key: crypto.randomUUID(),
+  items: [{ id: w.menuItems.find((i) => i.name === "Toast").id, qty: 5 }],
+});
+const rateItems = (t) =>
+  JSON.parse(t.receipt).lines.map((x) => ({
+    id: x.id,
+    score: 3,
+    issue: "",
+    favorite: false,
+  }));
+const milestone = async () =>
+  (await api("club?user=" + userId)).cards[0].tickets.find(
+    (t) => t.source === "MILESTONE",
+  ).code;
 assert.equal(w.membership.pointsBalance, 160);
 await api("dashboard/" + restaurantId + "?pin=" + dashboardPin);
 const a = await api("staff/award", {
   restaurantId,
-  phone: m.user.phoneNumber,
+  ...order(),
   billAmount: 500,
 });
 const bill = {
   restaurantId,
-  redemptionCode: a.milestoneTrigger.redemptionCode,
+  member: m.id,
+  redemptionCode: await milestone(),
 };
 const after = (await wallet()).membership.pointsBalance;
 assert.equal((await api("staff/redeem", bill)).cost, 0);
@@ -58,6 +76,7 @@ assert.ok(
 const paid = await pay();
 await api("staff/redeem", {
   restaurantId,
+  member: m.id,
   redemptionCode: paid.redemptionCode,
 });
 assert.equal(
@@ -86,7 +105,7 @@ const { code } = await api("customer/offers/claim", {
   offerId,
   campaignId: draft.id,
 });
-await api("staff/offer/redeem", { restaurantId, code, billAmount: 500 });
+await api("staff/award", { ...order(), code });
 const stats = (await api("campaigns"))[0];
 console.log(stats);
 assert.deepEqual(

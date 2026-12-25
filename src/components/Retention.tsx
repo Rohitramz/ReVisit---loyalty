@@ -547,7 +547,7 @@ function Menu({ d, cafe }: { d: Data; cafe: string }) {
       <summary>Reach guests by favourite or flagged dish</summary>
       <p>
         Based on feedback, not purchase records. Counts are unique guests.
-        Scores are visit ratings for reviews mentioning the dish.
+        Scores come from ratings of purchased items. Each order counts once per item.
       </p>
       <div className="rv-table">
         {d.dishes.map((x) => (
@@ -631,7 +631,7 @@ function Menu({ d, cafe }: { d: Data; cafe: string }) {
         </label>
       </div>
       <p>
-        {people.length} guests · {people.filter((p) => p.active).length} with
+        {dish.bought} units purchased · {dish.rated} reviews · {dish.stars.map((n,i)=>(5-i)+"★ "+n).join(" / ")}<br/>Issues · {[...new Set(dish.reasons)].map(k=>k+" ("+dish.reasons.filter(x=>x===k).length+")").join(", ")||"None"}<br/>{people.length} guests · {people.filter((p) => p.active).length} with
         active vouchers
       </p>
       {people.map((p) => (

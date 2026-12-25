@@ -2,18 +2,18 @@ import { allow, denied } from "@/lib/review";
 import prisma from "@/lib/prisma";
 export async function POST(req: Request) {
   if (!(await allow(req, "staff"))) return denied();
-  const { redemptionCode, restaurantId } = await req.json();
+  const { redemptionCode, restaurantId,member } = await req.json();
   const reject = () =>
     Response.json(
       { error: "Invalid, expired or used code, or insufficient balance." },
       { status: 400 },
     );
-  if (typeof redemptionCode !== "string") return reject();
+  if (typeof member!=="string"||typeof redemptionCode !== "string") return reject();
   try {
     const r = await prisma.$transaction(async (tx) => {
       const pass = await tx.redemption.findFirst({
         where: {
-          redemptionCode,
+          redemptionCode,membershipId:member,
           status: "PENDING",
           membership: { restaurantId },
           reward: { restaurantId, isActive: true },
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
           reference: "reward:" + pass.id,
           type: "REDEEM",
           description:
-            pass.reward.name + (cost === 0 ? " · Free milestone" : ""),
+            pass.reward.name + (cost === 0 ? " · Free reward" : ""),
           billAmount: 0,
           pointsAwarded: -cost,
         },

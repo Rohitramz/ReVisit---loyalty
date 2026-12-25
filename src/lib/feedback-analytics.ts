@@ -7,6 +7,7 @@ export type FeedbackMode = "NORMAL" | "ENHANCED"
 export type FeedbackMicroIssues = Partial<Record<FeedbackDimensionKey, string[]>>
 
 export type FeedbackTx = {
+  itemScores?:Record<string,number>
   membershipId: string
   transactionId: string
   createdAt: Date
@@ -304,20 +305,21 @@ export function computeFeedbackAnalytics(params: {
 
   // Expand each feedback tx into mention events per dish.
   for (const tx of validEvents) {
-    const dishIds = uniqueStringArr([...(tx.favoriteDishIds ?? []), ...(tx.issueDishIds ?? [])]).filter(Boolean)
+    const dishIds = Object.keys(tx.itemScores||{}).filter(Boolean)
     if (dishIds.length === 0) continue
 
     for (const dishId of dishIds) {
       ensureDish(dishId)
       const agg = dishAggs.get(dishId)!
 
+      const itemScore=tx.itemScores![dishId]
       const isFavorite = tx.favoriteDishIds.includes(dishId)
-      const isIssue = tx.feedbackMode === "ENHANCED" && tx.issueDishIds.includes(dishId)
+      const isIssue = tx.issueDishIds.includes(dishId)
 
       agg.mentions += 1
-      agg.sumOverall += tx.overallRating
+      agg.sumOverall += itemScore
       agg.sumBill += tx.billAmount
-      agg.sumDims.food += tx.ratings.food
+      agg.sumDims.food += itemScore
       agg.sumDims.service += tx.ratings.service
       agg.sumDims.ambience += tx.ratings.ambience
       agg.sumDims.value += tx.ratings.value
@@ -325,20 +327,20 @@ export function computeFeedbackAnalytics(params: {
       const isCurrent = tx.createdAt >= currentWindowFrom
       const isPrev = tx.createdAt >= prevWindowFrom && tx.createdAt < currentWindowFrom
       if (isCurrent) {
-        agg.sumOverallCurrent += tx.overallRating
+        agg.sumOverallCurrent += itemScore
         agg.mentionsCurrent += 1
         if (isFavorite) agg.favoriteMentionsCurrent += 1
         if (isIssue) agg.issueMentionsCurrent += 1
-        agg.sumDimsCurrent.food += tx.ratings.food
+        agg.sumDimsCurrent.food += itemScore
         agg.sumDimsCurrent.service += tx.ratings.service
         agg.sumDimsCurrent.ambience += tx.ratings.ambience
         agg.sumDimsCurrent.value += tx.ratings.value
         agg.mentionsCurrentForDims += 1
       } else if (isPrev) {
-        agg.sumOverallPrev += tx.overallRating
+        agg.sumOverallPrev += itemScore
         agg.mentionsPrev += 1
         // For prev-window we only need food deltas; we can keep the issue counts as current-only.
-        agg.sumDimsPrev.food += tx.ratings.food
+        agg.sumDimsPrev.food += itemScore
         agg.sumDimsPrev.service += tx.ratings.service
         agg.sumDimsPrev.ambience += tx.ratings.ambience
         agg.sumDimsPrev.value += tx.ratings.value
@@ -348,19 +350,19 @@ export function computeFeedbackAnalytics(params: {
       for (let i = 0; i < buckets.length; i++) {
         const b = buckets[i]
         if (tx.createdAt >= b.start && tx.createdAt < b.end) {
-          agg.bucketSumOverall[i] += tx.overallRating
+          agg.bucketSumOverall[i] += itemScore
           agg.bucketMentions[i] += 1
           break
         }
       }
-      agg.starDistribution[tx.overallRating] = (agg.starDistribution[tx.overallRating] ?? 0) + 1
+      agg.starDistribution[itemScore] = (agg.starDistribution[itemScore] ?? 0) + 1
 
       // Keep a small, recent sample for UI drill-down.
       // We will trim further when constructing the final per-dish rows.
       agg.sampleEvents.push({
         transactionId: tx.transactionId,
         createdAt: isoDate(tx.createdAt),
-        overallRating: tx.overallRating,
+        overallRating: itemScore,
         feedbackMode: tx.feedbackMode,
         ratings: tx.ratings,
         favoriteDishIds: tx.favoriteDishIds,
@@ -439,7 +441,7 @@ export function computeFeedbackAnalytics(params: {
       agg.issueMentionsCurrent > 0
     ) {
       status = "Needs attention"
-      statusReason = "Customers marked this dish as an issue (Enhanced feedback)."
+      statusReason = "Customers marked this dish as an issue in their feedback."
     } else if (foodAvgCurrent != null && (foodAvgCurrent <= needsAttentionAvgOverall || (foodDeltaWhenMentioned != null && foodDeltaWhenMentioned <= worseningDeltaAvgOverall))) {
       status = "Mixed"
       statusReason =

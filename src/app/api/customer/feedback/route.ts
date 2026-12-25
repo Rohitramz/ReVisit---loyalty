@@ -1,4 +1,5 @@
-import {automatic} from "@/lib/journeys"
+import { issues, ItemRating, Receipt } from "@/lib/club";
+import { automatic } from "@/lib/journeys";
 import { allow, denied } from "@/lib/review";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
@@ -16,9 +17,9 @@ export async function POST(request: Request) {
       transactionId,
       comment = "",
       ratings, // { food: 1-5, service: 1-5, ambience: 1-5, value: 1-5 }
-      favoriteDishIds, // string[] — up to 3 dish IDs
+      items, // string[] — up to 3 dish IDs
       feedbackMode, // "NORMAL" | "ENHANCED"
-      issueDishIds, // string[] — optional (ENHANCED only)
+      legacy, // string[] — optional (ENHANCED only)
       microIssues, // { food?: string[]; service?: string[]; ambience?: string[]; value?: string[] } (ENHANCED only)
     } = await request.json();
 
@@ -69,29 +70,41 @@ export async function POST(request: Request) {
       categoryValues.reduce((a, b) => a + b, 0) / categoryValues.length,
     );
 
-    const lists = [favoriteDishIds ?? [], issueDishIds ?? []];
+    const visit = await prisma.transaction.findFirst({
+      where: { id: transactionId, membershipId: membership.id, type: "EARN" },
+    });
+    const order = JSON.parse(visit?.receipt || "null") as Receipt | null;
     if (
-      lists.some(
-        (x) =>
-          !Array.isArray(x) ||
-          x.length > 3 ||
-          x.some((id: unknown) => typeof id !== "string"),
+      !order ||
+      !Array.isArray(items) ||
+      items.length !== order.lines.length ||
+      new Set(items.map((i) => i?.id)).size !== items.length ||
+      items.some(
+        (i) =>
+          !i ||
+          !order.lines.some((l) => l.id === i.id) ||
+          !Number.isInteger(i.score) ||
+          i.score < 1 ||
+          i.score > 5 ||
+          typeof i.favorite !== "boolean" ||
+          typeof i.issue !== "string" ||
+          (i.issue && (!issues.includes(i.issue) || i.score > 3)) ||
+          (i.favorite && i.score < 4),
       ) ||
       JSON.stringify(microIssues ?? {}).length > 2000
     )
       return NextResponse.json(
-        { error: "Check dish choices." },
+        { error: "Rate each purchased item once." },
         { status: 400 },
       );
-    const ids = [...new Set<string>(lists.flat())];
-    if (
-      ids.length &&
-      (await prisma.menuItem.count({
-        where: { restaurantId, id: { in: ids } },
-      })) !== ids.length
-    )
-      return denied();
-    const response=await prisma.$transaction(async (db) => {
+    const checked: ItemRating[] = items.map(
+      ({ id, score, issue, favorite }) => ({ id, score, issue, favorite }),
+    );
+    const lists = [
+      checked.filter((i) => i.favorite).map((i) => i.id),
+      checked.filter((i) => i.issue || i.score <= 2).map((i) => i.id),
+    ];
+    const response = await prisma.$transaction(async (db) => {
       const cafe = await db.restaurant.findUniqueOrThrow({
         where: { id: restaurantId },
       });
@@ -100,6 +113,7 @@ export async function POST(request: Request) {
           ? cafe.enhancedFeedbackBonusPoints
           : cafe.normalFeedbackBonusPoints;
       const feedback = {
+        items: checked,
         ratings: Object.fromEntries(
           FEEDBACK_CRITERIA.map((k) => [k, ratings[k]]),
         ),
@@ -109,7 +123,7 @@ export async function POST(request: Request) {
         points,
         feedbackMode: mode,
         favoriteDishIds: lists[0],
-        issueDishIds: mode === "ENHANCED" ? lists[1] : [],
+        issueDishIds: lists[1],
         microIssues: mode === "ENHANCED" ? (microIssues ?? {}) : {},
       };
       const saved = await db.transaction.updateMany({
@@ -166,8 +180,14 @@ export async function POST(request: Request) {
         overallRating,
       });
     });
-    if(response.ok)await automatic(restaurantId,["recover","goal"],membership.id,transactionId)
-    return response
+    if (response.ok)
+      await automatic(
+        restaurantId,
+        ["recover", "goal"],
+        membership.id,
+        transactionId,
+      );
+    return response;
   } catch {
     return NextResponse.json(
       {

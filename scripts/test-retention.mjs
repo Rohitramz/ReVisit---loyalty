@@ -29,13 +29,33 @@ const m = memberships[0],
 const wallet = () =>
   api("customer/wallet?userId=" + userId + "&restaurantId=" + restaurantId);
 const w = await wallet();
+const order = (member = m.id) => ({
+  member,
+  restaurantId,
+  key: crypto.randomUUID(),
+  items: [{ id: w.menuItems.find((i) => i.name === "Toast").id, qty: 5 }],
+});
+const rateItems = (t) =>
+  JSON.parse(t.receipt).lines.map((x) => ({
+    id: x.id,
+    score: 3,
+    issue: "",
+    favorite: false,
+  }));
+const milestone = async () =>
+  (await api("club?user=" + userId)).cards[0].tickets.find(
+    (t) => t.source === "MILESTONE",
+  ).code;
 assert.equal(w.membership.pointsBalance, 160);
 await api("retention", undefined, 403);
 pin = dashboardPin;
 const report = () => api("retention?days=14");
 const first = await report();
 assert.equal(first.journeys.length, 6);
-assert.equal(first.dishes.find((x) => x.name === "Sandwich").issues.length, 4);
+assert.equal(
+  first.dishes.find((x) => x.name === "Grilled sandwich").issues.length,
+  4,
+);
 assert.equal(first.people.find((x) => x.id === m.id).usual, 3);
 const offerId = w.offers.find((x) => x.name.includes("20%")).id;
 const rule = (kind, threshold, offerId = null) =>
@@ -74,7 +94,7 @@ const campaign = {
 assert.equal((await api("campaigns", campaign)).delivered, 16);
 const sale = await api("staff/award", {
   restaurantId,
-  phone: m.user.phoneNumber,
+  ...order(),
   billAmount: 500,
 });
 const messages = (await api("customer/inbox?userId=" + userId)).messages;
@@ -86,14 +106,15 @@ const { code } = await api("customer/offers/claim", {
   campaignId: offer.campaignId,
 });
 assert.equal((await run("expiry")).sent, 1);
-await api("staff/offer/redeem", { restaurantId, code, billAmount: 500 });
+await api("staff/award", { ...order(), code });
 const r = w.rewards.find((r) => r.name === "Filter coffee");
 const cost = (x) =>
   api("retention", { action: "cost", id: r.id, unitCost: x, retail: 120 });
 await cost(34);
 await api("staff/redeem", {
   restaurantId,
-  redemptionCode: sale.milestoneTrigger.redemptionCode,
+  member: m.id,
+  redemptionCode: await milestone(),
 });
 await cost(44);
 const visit = (
@@ -104,6 +125,7 @@ const visit = (
 await api("customer/feedback", {
   ...base,
   transactionId: visit.id,
+  items: rateItems(visit),
   ratings: { food: 1, service: 1, ambience: 1, value: 1 },
 });
 assert.equal(
@@ -116,7 +138,7 @@ const guest = (await api("review")).memberships.find(
 );
 await api("staff/award", {
   restaurantId,
-  phone: guest.user.phoneNumber,
+  ...order(guest.id),
   billAmount: 100,
 });
 assert.ok(

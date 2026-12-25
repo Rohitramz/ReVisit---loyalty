@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ReVisitLogo } from "./ReVisitLogo";
 import { Store, Wallet, Receipt, ArrowUpRight } from "lucide-react";
-type Review = {
+type Review = {name:string;cafes:{id:string,name:string}[];
   id: string;
   dashboardPin: string;
   memberships: {
@@ -64,6 +64,7 @@ export function Review() {
       })
       .catch((e) => setError(e.message));
   }, [path]);
+  useEffect(()=>{const roles=()=>{void load().then(d=>{setData(d);setPerson(localStorage.getItem("loyalty_user_id")||"")})};window.addEventListener("roles",roles);return()=>window.removeEventListener("roles",roles)},[])
   const current =
     data?.memberships.find((m) => m.user.id === person) || data?.memberships[0];
   async function enter(role: number, id?: string, reset = false) {
@@ -84,7 +85,7 @@ export function Review() {
           "/dashboard/" + d.id,
           "/c/" + d.id,
           "/staff?restaurantId=" + d.id,
-          "/c/inbox",
+          "/c/"+d.id+"?tab=Inbox",
           "/",
         ][role],
       );
@@ -93,8 +94,10 @@ export function Review() {
       setBusy(false);
     }
   }
+  useEffect(()=>{const toggle=()=>setOpen(true);window.addEventListener('roles',toggle);return()=>window.removeEventListener('roles',toggle)},[])
   const picker = (
     <div className="flex flex-wrap items-center gap-2">
+      {data&&<select className="bg-violet-50 p-2 rounded-xl" aria-label="Restaurant" value={data.id} onChange={async e=>{try{const d=await load("switch",e.target.value);sessionStorage.setItem("revisit_dash_"+d.id,d.dashboardPin);location.assign(home?"/":path.startsWith("/dashboard")?"/dashboard/"+d.id:path.startsWith("/staff")?"/staff?restaurantId="+d.id:"/c/"+d.id)}catch{setError("Try reopening the demo.")}}}>{data.cafes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}
       {current && (
         <select
           className="rounded-xl px-3 py-2 text-sm bg-violet-50 text-violet-950"
@@ -129,7 +132,7 @@ export function Review() {
         <button
           className="rv-link"
           onClick={() => {
-            if (confirm("Reset only this sample café and its activity?"))
+            if (confirm("Reset all three sample restaurants and your activity?"))
               enter(4, undefined, true);
           }}
         >
@@ -138,15 +141,16 @@ export function Review() {
       )}
     </div>
   );
+  if(!open&&(path.startsWith("/c/")||path==="/staff"))return null
   if (!home)
     return (
-      <div className="fixed bottom-4 right-4 z-[999] text-sm text-gray-900">
+      <div className="fixed bottom-4 right-4 z-[999] role-dock text-sm text-gray-900">
         {open && (
           <div className="mb-2 p-5 bg-white shadow-xl border border-violet-100 rounded-2xl w-72 max-w-[90vw]">
             <a href="/" className="rv-link">
               ReVisit home ↗
             </a>
-            <p className="my-2 font-bold">Banyan Coffee · Sample</p>
+            <p className="my-2 font-bold">{data?.name} · Sample</p>
             {picker}
             {[
               "Owner dashboard",
@@ -167,10 +171,10 @@ export function Review() {
           </div>
         )}
         <button
-          className="rounded-full shadow-lg bg-violet-900 text-white font-bold px-4 py-3 float-right"
+          className="role-btn"
           onClick={() => setOpen(!open)}
         >
-          {open ? "Close ×" : "Sample · Switch role"}
+          {open ? "Close ×" : "Switch role"}
         </button>
       </div>
     );
@@ -178,10 +182,10 @@ export function Review() {
     <main className="min-h-screen texture-bg px-5 py-12 flex flex-col items-center justify-center text-gray-950">
       <ReVisitLogo size="lg" />
       <p className="mt-10 uppercase tracking-[.2em] text-xs font-black text-violet-700">
-        Banyan Coffee · Interactive sample
+        Interactive sample · 3 restaurants
       </p>
       <h2 className="text-center text-4xl md:text-6xl font-black tracking-tight mt-4">
-        One café, three perspectives.
+        Three restaurants. One wallet.
       </h2>
       <p className="text-center max-w-xl text-gray-600 my-5">
         Explore a loyalty programme with 20 fictional customers. Every action
@@ -205,7 +209,7 @@ export function Review() {
         ))}
       </div>
       <div className="text-sm text-gray-600 max-w-5xl w-full p-5 rounded-2xl bg-white/70 flex flex-wrap justify-between items-center gap-4">
-        <span>Start with Asha. Her next visit earns a free coffee.</span>
+        <span>Start with Asha. Try her coffee card at Banyan.</span>
         {picker}
       </div>
       <p role="status" className="text-violet-800 mt-4">

@@ -144,7 +144,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           transactionId: tx.id,
           createdAt: tx.createdAt,
           billAmount: Number(tx.billAmount ?? 0),
-          overallRating: Number(fb.overallRating),
+          overallRating: Number(fb.overallRating), itemScores:Object.fromEntries(((fb as any).items||[]).map((i:any)=>[i.id,i.score])),
           ratings: {
             food: Number((fb.ratings as any).food ?? 0),
             service: Number((fb.ratings as any).service ?? 0),

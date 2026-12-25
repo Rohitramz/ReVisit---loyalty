@@ -89,3 +89,108 @@
 .rv-prices{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:center;gap:10px;margin:14px 0}
 .rv-table button{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;text-align:left;width:100%}
 @media(max-width:720px){.rv-prices{grid-template-columns:1fr 1fr}.rv-prices b,.rv-prices button{grid-column:span 2}}
+
+/* Membership and checkout */
+body:has(.club){background:radial-gradient(ellipse at 25% 0%,#ebe2ff,transparent 65%),#f8f7fc;background-attachment:fixed}
+.club{--plum:#6327cf;--ink:#221534;--muted:#706781;--pale:#f1ebff;font:500 14px/1.5 ui-sans-serif,system-ui,sans-serif;color:var(--ink);letter-spacing:-.012em;font-variant-numeric:tabular-nums}
+.club :is(button,a,.soft),.role-btn{cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s}
+.club :is(button,a):active{transform:scale(.975)}
+.club :disabled{opacity:.48;cursor:default}
+.club :focus-visible,.club label:focus-within{outline:3px solid #a275ef;outline-offset:3px}
+.club h1,.club h2,.club h3{font-weight:760;letter-spacing:-.04em;line-height:1.2}
+.club h1{font-size:clamp(28px,5vw,37px)}
+.club h2{font-size:23px}
+.club h3{font-size:18px}
+.club p{color:var(--muted);font-size:13px;margin:7px 0;overflow-wrap:anywhere}
+.club small{color:var(--muted);font-size:12px;display:block;line-height:1.5}
+.club b{font-weight:690;display:block;overflow-wrap:anywhere}
+.club .inline,.club .between,.club .row,.club .soft,.club .solid,.club .round,.club i,.switcher,.role-btn{display:flex;align-items:center;gap:10px}
+.club .between{justify-content:space-between}
+.club .inline{flex-wrap:wrap}
+.club .round,.club i{width:42px;height:42px;border-radius:15px;justify-content:center;flex:none;background:var(--pale);color:var(--plum);position:relative}
+.club .round{background:white;border-radius:50%;box-shadow:0 3px 14px #431b710f}
+.club sup{position:absolute;right:-3px;top:-4px;background:#7c34de;color:white;border:2px solid white;font-size:10px;border-radius:24px;line-height:17px;min-width:21px;font-weight:700}
+.club .panel,.club .callout{background:white;border:1px solid #4814770c;border-radius:25px;box-shadow:0 8px 24px #2f135507;padding:21px;margin-bottom:16px}
+.club .panel h3{margin:2px 0}
+.club .soft,.club .solid,.role-btn,.switcher{justify-content:center;gap:7px;border-radius:14px;background:var(--pale);color:var(--plum);padding:11px 14px;font-size:13px;font-weight:680}
+.club .solid,.club .wide{width:100%;margin:13px 0 8px;min-height:46px}
+.club .solid{background:linear-gradient(110deg,#7534da,#5722c2);color:white;font-size:15px;box-shadow:0 5px 14px #5925bd26}
+.club .link{color:var(--plum);font-weight:680;font-size:13px;display:inline-block;padding:6px 0}
+.club .line,.club .row{padding:14px 0;border-bottom:1px solid #eee9f5;text-align:left;width:100%}
+.club .row:last-child,.club .line:last-child{border:none;padding-bottom:3px}
+.club .row.panel{padding:17px}
+.club .row>span,.club .row>b{flex:1;min-width:0}
+.club .row strong{font-size:13px;color:var(--plum);white-space:nowrap}
+.club .row small{margin-top:2px}
+.club .row>svg{color:#9285a8}
+.club :is(select,input:not([type=file]),textarea){display:block;padding:13px 12px;background:#faf8ff;border:1px solid #e8dff4;border-radius:13px;width:100%;margin:12px 0;font-size:15px}
+.wallet,.till{max-width:990px;margin:0 auto;width:100%;padding:24px 32px 116px}
+.club .columns{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
+.club .columns>div{min-width:0}
+.club .single{max-width:550px;margin:auto}
+.club .brandbar a{font-size:24px;letter-spacing:-.065em;font-weight:890}
+.club .brandbar span{color:#873ddf}
+.club .welcome{margin:28px auto 23px}
+.club .welcome small,.club .callout small{font-size:10px;letter-spacing:.14em;font-weight:780;color:var(--plum);margin-bottom:6px}
+.switcher,.role-btn{background:#ffffffdf;border:1px solid #e8dff9;box-shadow:0 3px 18px #41126908;border-radius:30px}
+.role-dock>div{max-height:75dvh;overflow:auto}
+.role-dock select{max-width:100%}
+.role-btn{margin-left:auto}
+.club .bank{color:white;width:100%;display:flex;text-align:left;position:relative;flex-direction:column;gap:10px;justify-content:space-between;overflow:hidden;isolation:isolate;padding:5.5%;border-radius:26px;aspect-ratio:1.82;background:radial-gradient(circle at 84% 10%,#c6adff 0,transparent 38%),radial-gradient(ellipse at 60% 115%,#9c6def,transparent 51%),linear-gradient(128deg,#301354,#6021b8 64%,#8b51ef);box-shadow:inset 0 1px 1px #ffffff6b,0 13px 25px #42117825;animation:card-in .32s ease-out;touch-action:pan-y}
+.club .bank.tone1{background:radial-gradient(circle at 80% 10%,#ffbfde,transparent 40%),linear-gradient(125deg,#431745,#933776 62%,#c783bf)}
+.club .bank.tone2{background:radial-gradient(circle at 82% 14%,#c0c6ff,transparent 34%),linear-gradient(135deg,#1e1c65,#4356bc 65%,#8498ee)}
+.club .bank>svg{position:absolute;width:100%;height:100%;inset:0;z-index:-1}
+.club .bank .inline{font-size:18px;font-weight:700;letter-spacing:-.03em;gap:9px;flex-wrap:nowrap}
+.club .bank i,.club .tier{background:#ffffff21;color:white;border:1px solid #ffffff40}
+.club .bank i{width:37px;height:37px;border-radius:13px}
+.club .tier{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:650;padding:5px 10px;border-radius:24px;background:#2d105856}
+.club .balance small{color:#ffffffcf;font-size:13px}
+.club .balance strong{display:block;font-weight:650;font-size:clamp(39px,8vw,52px);line-height:1.08;letter-spacing:-.055em}
+.club .cardid{font:600 13px ui-monospace,monospace;letter-spacing:.055em;text-transform:uppercase;overflow-wrap:anywhere}
+.club .stack{position:relative;isolation:isolate}
+.club .stack:before,.club .stack:after{content:'';position:absolute;inset:40px 13px -8px;border-radius:24px;background:#c4a4ed;z-index:-1}
+.club .stack:after{inset:50px 29px -15px;z-index:-2;background:#e1d5f9}
+.club .dots{display:flex;justify-content:center;align-items:center;margin:20px 0 9px}
+.club .dots button{padding:10px 6px;color:#796992}
+.club .dots i{width:7px;height:7px;background:#d4c4ec}
+.club .dots [aria-pressed=true] i{width:21px;background:var(--plum)}
+.club .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:0 0 24px}
+.club .actions button{display:grid;justify-items:center;gap:6px;font-size:12px;font-weight:650}
+.club .actions i{width:52px;height:52px;background:white;border-radius:18px;box-shadow:0 5px 13px #42183e09}
+.club .stamplist{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0}
+.club .stamplist i{border:1.5px dashed #c7b1dc;border-radius:50%;color:#9576c6;background:#faf8fd;width:43px;height:43px}
+.club .stamplist .filled{background:#7132c9;color:white;border:3px double #eadcff}
+.club .callout{display:flex;text-align:left;color:#552098;background:linear-gradient(115deg,#f5eaff,#e9dbff);align-items:center;justify-content:space-between;width:100%;font-size:13px}
+.club .callout b{font-size:19px;letter-spacing:-.035em;color:#2f124c;margin-bottom:3px}
+.club progress{display:block;width:100%;height:8px;accent-color:#7831d5;margin-top:16px;border-radius:8px;overflow:hidden}
+.club progress::-webkit-progress-bar{background:#f0eafa}
+.club progress::-webkit-progress-value{background:#894ded;border-radius:8px}
+.club nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(490px,96vw);padding:8px;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);border-radius:25px;background:#ffffffed;backdrop-filter:blur(18px);border:1px solid #eae4f6;box-shadow:0 8px 36px #2815431c}
+.club nav button{display:grid;justify-items:center;gap:4px;color:#797286;font-weight:640;font-size:11px;padding:7px 0;border-radius:17px}
+.club nav button[aria-current]{background:var(--pale);color:var(--plum)}
+.club .cardwrap{margin-bottom:20px}
+.club.sheet{border-radius:24px;margin:auto;width:min(465px,95vw);max-height:90dvh;background:white;padding:0;overflow-y:auto}
+.club.sheet>div{padding:24px}
+.club.sheet::backdrop{background:#1d103773;backdrop-filter:blur(6px)}
+.club.sheet header{margin-bottom:12px}
+.club.sheet h3{margin:20px 0 10px}
+.club .stars{display:flex}
+.club .stars button{padding:7px 3px}
+.club .rv-code{width:210px;margin:18px auto}
+.club .toast{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:#291846;color:white;z-index:600;padding:15px;border-radius:17px}
+.club.waiting{margin:auto;max-width:420px;text-align:center}
+.skeleton{height:170px;width:300px;border-radius:25px;background:#e8dcf7;animation:pulse 1s infinite}
+.club.till{max-width:1180px}
+.club.till .columns{grid-template-columns:1.45fr 1fr;gap:20px}
+.club .products{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px}
+.club .products button{border-radius:17px;border:1px solid #eae4f4;padding:16px;text-align:left;background:#fbfaff}
+.club .products button span{color:#7841cb;margin-bottom:17px;font-weight:750}
+.club .products .picked{border-color:#9856dc;background:#f5edff}
+.club .pills{display:flex;gap:7px;flex-wrap:wrap;margin:17px 0}
+.club .pills button{font-size:13px;padding:8px 12px;border-radius:22px;background:#f6f2fc;color:#685882}
+.club .pills button[aria-pressed=true]{background:var(--plum);color:white}
+.club .success{margin-top:12px;padding:14px;background:#ecfff6;color:#14604f;border-radius:14px;display:grid;gap:5px}
+@keyframes card-in{from{transform:translateY(5px);opacity:.8}to{transform:none;opacity:1}}
+@media(hover:hover){.club .actions button:hover,.club .products button:hover,.club .bank:hover{transform:translateY(-2px)}.club .soft:hover{background:#e4d3ff}.club .row:hover{color:#7035c1}}
+@media(max-width:810px){.club .columns,.club.till .columns{display:block}.wallet,.till{max-width:530px;padding:17px 17px 106px}.club .welcome{margin:22px 0 18px}.club .panel{padding:17px}.club .products{grid-template-columns:repeat(2,1fr)}.club .bank .inline{font-size:16px}.club .stamplist{gap:6px}.club .stamplist i{width:37px;height:37px}.club.sheet>div{padding:17px}.club .stars svg{width:20px}.club .cardid{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.club *{transition:none!important;animation:none!important}}

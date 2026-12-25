@@ -1,3 +1,4 @@
+import { menus, brands } from "@/lib/club";
 import { automatic } from "@/lib/journeys";
 import { NextResponse } from "next/server";
 import { randomBytes, randomInt } from "node:crypto";
@@ -96,6 +97,8 @@ async function view(id: string) {
     where: { id },
     select: {
       id: true,
+      name: true,
+      demoGroup: true,
       dashboardPin: true,
       memberships: {
         select: {
@@ -109,6 +112,11 @@ async function view(id: string) {
   return NextResponse.json(
     {
       ...cafe,
+      cafes: await prisma.restaurant.findMany({
+        where: { OR: [{ id }, { demoGroup: cafe.demoGroup || id }] },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      }),
       memberships: cafe.memberships.sort(
         (a, b) =>
           Number(b.user.name === "Asha") - Number(a.user.name === "Asha"),
@@ -126,6 +134,18 @@ export async function POST(req: Request) {
     return Response.json({ error: "Invalid request" }, { status: 400 });
   const { action, name } = await req.json();
   const c = await workspace();
+  if (action === "switch") {
+    if (!c?.cafes.some((x) => x.id === name))
+      return Response.json({ error: "Unknown card" }, { status: 403 });
+    const r = await view(name);
+    r.cookies.set("rv_cafe", name, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: duration,
+    });
+    return r;
+  }
   if (action === "add") {
     if (!c || typeof name !== "string" || !name.trim() || name.length > 32)
       return Response.json(
@@ -142,7 +162,13 @@ export async function POST(req: Request) {
     const m = sample(name.trim(), c.id, -1);
     await prisma.$transaction([
       prisma.user.create({ data: m.user }),
-      prisma.membership.create({ data: m.membership }),
+      prisma.membership.createMany({
+        data: c.cafes.map((x) => ({
+          ...m.membership,
+          id: randomBytes(14).toString("hex"),
+          restaurantId: x.id,
+        })),
+      }),
     ]);
     return Response.json({ userId: m.user.id });
   }
@@ -220,51 +246,144 @@ export async function POST(req: Request) {
   const campaignId = randomBytes(14).toString("hex");
   const title = "Sample · Afternoon coffee",
     body = "Join us for coffee this week.";
+  const locations = brands.map((name, index) => {
+    const rid = index ? randomBytes(14).toString("hex") : id;
+    const ids = index
+      ? menus[index].map(() => randomBytes(14).toString("hex"))
+      : menuIds;
+    const gift = index ? randomBytes(14).toString("hex") : rewardId;
+    const items = menus[index].map(([name, category, price], i) => ({
+      id: ids[i],
+      restaurantId: rid,
+      name,
+      category,
+      price,
+    }));
+    const rewards = [1, 5, 2, 4].map((item, i) => ({
+      id: i ? randomBytes(14).toString("hex") : gift,
+      restaurantId: rid,
+      name: items[item].name,
+      pointsCost: [50, 80, 100, 200][i],
+      retail: items[item].price,
+      unitCost: Math.round(items[item].price * 0.3),
+    }));
+    const rule = {
+      name: ["Coffee club", "Sora bowls", "Pastry club"][index],
+      target: [5, 4, 6][index],
+      items: (index === 1 ? [4, 5] : index === 2 ? [1, 2, 4] : [1, 2]).map(
+        (x) => ids[x],
+      ),
+      rewardId: gift,
+      enabled: true,
+      perVisit: index === 1,
+    };
+    const store = {
+      id: rid,
+      demoGroup: id,
+      name,
+      category: ["Coffee house", "Japanese kitchen", "Bakery"][index],
+      dashboardPin: String(randomInt(1000, 10000)),
+      reviewHash: index ? randomBytes(32).toString("hex") : digest(token),
+      reviewUntil: new Date(Date.now() + duration * 1000),
+      milestoneEvery: index ? null : 5,
+      milestoneRewardId: index ? null : gift,
+      stampRule: JSON.stringify(rule),
+    };
+    const members = profiles.map((p, i) => {
+      const mid = index ? randomBytes(14).toString("hex") : p.membership.id;
+      let count = 0;
+      const rows: Prisma.TransactionCreateManyInput[] = index
+        ? Array.from({ length: 1 + ((i + index) % 3) }, (_, j) => ({
+            type: "EARN",
+            billAmount: 0,
+            membershipId: mid,
+            pointsAwarded: 0,
+            visitNumber: j + 1,
+            createdAt: new Date(Date.now() - 86400000 * (10 - j * 3 + index)),
+          }))
+        : p.rows;
+      rows.forEach((t, j) => {
+        if (t.type !== "EARN") return;
+        const f = t.feedbackData ? JSON.parse(t.feedbackData) : null;
+        const first = f
+          ? ids.indexOf([...f.favoriteDishIds, ...f.issueDishIds][0])
+          : index === 1
+            ? 4
+            : index === 2
+              ? 1
+              : i === 0
+                ? 1
+                : (i + j) % 8;
+        const list = index
+          ? [first, (j + 5) % 8]
+          : i === 0
+            ? [1, 0, 5]
+            : [first, (first + 3) % 8];
+        const lines = list.map((x) => ({
+          id: ids[x],
+          name: items[x].name,
+          price: items[x].price,
+          qty: 1,
+        }));
+        const gross = lines.reduce((a, x) => a + x.price, 0);
+        const stamps = Number(
+          lines.some((x) => rule.items.includes(x.id)) &&
+            count < rule.target - 1,
+        );
+        count += stamps;
+        Object.assign(t, {
+          billAmount: gross,
+          pointsAwarded: Math.floor(gross / 10),
+          receipt: JSON.stringify({
+            lines,
+            gross,
+            discount: 0,
+            stamps,
+            bonus: 0,
+            cycles: 0,
+          }),
+        });
+        if (f)
+          t.feedbackData = JSON.stringify({
+            ...f,
+            items: lines.map((l, k) => ({
+              id: l.id,
+              score: k ? 4 : f.overallRating,
+              issue: !k && f.overallRating < 4 ? "Taste" : "",
+              favorite: f.favoriteDishIds.includes(l.id),
+            })),
+          });
+      });
+      const points = rows.reduce((sum, t) => sum + t.pointsAwarded, 0);
+      return {
+        rows,
+        member: {
+          ...p.membership,
+          createdAt: rows[0].createdAt,
+          id: mid,
+          restaurantId: rid,
+          pointsBalance: points,
+          lifetimePointsEarned: points,
+          stamps: count,
+        },
+      };
+    });
+    return { store, items, rewards, members };
+  });
   await prisma.$transaction([
-    prisma.restaurant.create({
-      data: {
-        id,
-        name: "Banyan Coffee",
-        category: "Sample café",
-        dashboardPin: String(randomInt(1000, 10000)),
-        reviewHash: digest(token),
-        reviewUntil: new Date(Date.now() + duration * 1000),
-        milestoneEvery: 5,
-        milestoneRewardId: rewardId,
-      },
-    }),
-    prisma.reward.createMany({
-      data: [
-        "Filter coffee",
-        "Almond cookie",
-        "Cappuccino",
-        "Breakfast combo",
-      ].map((name, i) => ({
-        restaurantId: id,
-        id: i === 0 ? rewardId : undefined,
-        name,
-        pointsCost: [50, 80, 100, 200][i],
-        retail: [120, 80, 180, 250][i],
-        unitCost: [35, 20, 55, 95][i],
-      })),
-    }),
-    prisma.menuItem.createMany({
-      data: [
-        "Dosa",
-        "Filter coffee",
-        "Cappuccino",
-        "Toast",
-        "Sandwich",
-        "Cookie",
-        "Brownie",
-        "Tea",
-      ].map((name, i) => ({
-        name,
-        id: menuIds[i],
-        price: 80 + i * 20,
-        category: "Café",
-        restaurantId: id,
-      })),
+    prisma.restaurant.createMany({ data: locations.map((x) => x.store) }),
+    prisma.reward.createMany({ data: locations.flatMap((x) => x.rewards) }),
+    prisma.menuItem.createMany({ data: locations.flatMap((x) => x.items) }),
+    prisma.offer.createMany({
+      data: locations
+        .slice(1)
+        .map((x) => ({
+          restaurantId: x.store.id,
+          type: "FLAT_OFF",
+          value: 50,
+          name: "₹50 off your next order",
+          rulesJson: JSON.stringify({ minBill: 200 }),
+        })),
     }),
     prisma.offer.createMany({
       data: [
@@ -291,8 +410,12 @@ export async function POST(req: Request) {
       ],
     }),
     prisma.user.createMany({ data: profiles.map((p) => p.user) }),
-    prisma.membership.createMany({ data: profiles.map((p) => p.membership) }),
-    prisma.transaction.createMany({ data: profiles.flatMap((p) => p.rows) }),
+    prisma.membership.createMany({
+      data: locations.flatMap((l) => l.members.map((x) => x.member)),
+    }),
+    prisma.transaction.createMany({
+      data: locations.flatMap((l) => l.members.flatMap((x) => x.rows)),
+    }),
     prisma.campaign.create({
       data: {
         id: campaignId,
@@ -321,7 +444,7 @@ export async function POST(req: Request) {
         })),
     }),
   ]);
-  if (c) await clearCafe(c.id);
+  if (c) for (const x of c.cafes) await clearCafe(x.id);
   const res = await view(id);
   res.cookies.set(cookieName, token, {
     httpOnly: true,

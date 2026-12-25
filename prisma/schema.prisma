@@ -8,6 +8,9 @@ datasource db {
 }
 
 model Restaurant {
+  demoGroup String?
+  stampRule String?
+  @@index([demoGroup])
   journeys Journey[]
   reviewHash String? @unique
   reviewUntil DateTime? @db.Timestamp(3)
@@ -50,6 +53,8 @@ model User {
 }
 
 model Membership {
+  stamps Int @default(0)
+  stampCycles Int @default(0)
   id                   String        @id @default(cuid())
   userId               String
   restaurantId         String
@@ -68,6 +73,7 @@ model Membership {
 }
 
 model Transaction {
+  receipt String?
   feedbackCase FeedbackCase?
   reference String? @unique
   description String?

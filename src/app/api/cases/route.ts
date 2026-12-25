@@ -44,7 +44,7 @@ export async function GET(req: Request) {
           bill: r.billAmount,
           date: r.createdAt,
           submitted: f.submitted || r.createdAt,
-          score: f.overallRating,
+          score: f.overallRating, itemRatings:(f.items||[]).map((i:any)=>names.get(i.id)+" · "+i.score+"/5"+(i.issue?" · "+i.issue:"")),
           ratings: f.ratings,
           comment: f.comment,
           mode: f.feedbackMode,

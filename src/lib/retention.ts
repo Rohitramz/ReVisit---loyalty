@@ -61,6 +61,7 @@ export async function report(id: string, days: number) {
         return {
           at: +new Date(f.submitted || t.createdAt),
           score: Number(f.overallRating),
+          items: (f.items || []) as import("./club").ItemRating[],
           likes: (f.favoriteDishIds as string[]) || [],
           issues: (f.issueDishIds as string[]) || [],
           open: t.feedbackCase?.status !== "Resolved",
@@ -106,6 +107,8 @@ export async function report(id: string, days: number) {
       .sort((a, b) => b.n - a.n)[0];
     return {
       name: m.user.name || "Guest",
+      stamps: m.stamps,
+      cycles: m.stampCycles,
       id: m.id,
       segment: segments.find((x) => x.id === m.id)?.segment,
       tier: getCurrentTier(m.lifetimePointsEarned, tiers).name,
@@ -138,14 +141,30 @@ export async function report(id: string, days: number) {
       const issues = people
         .filter((p) => p.reviews.some((r) => r.issues.includes(d.id)))
         .map((p) => p.id);
-      const relevant = people
-        .flatMap((p) => p.reviews)
-        .filter((r) => r.likes.includes(d.id) || r.issues.includes(d.id));
+      const relevant = people.flatMap((p) =>
+        p.reviews.flatMap((r) => r.items.filter((i) => i.id === d.id)),
+      );
+      const bought = members
+        .flatMap((m) =>
+          m.visits.flatMap(
+            (v) =>
+              (JSON.parse(v.receipt || "null")?.lines ||
+                []) as import("./club").Line[],
+          ),
+        )
+        .filter((l) => l.id === d.id)
+        .reduce((n, l) => n + l.qty, 0);
       return {
         name: d.name,
         id: d.id,
         likes,
         issues,
+        bought,
+        rated: relevant.length,
+        reasons: relevant.map((i) => i.issue).filter(Boolean),
+        stars: [5, 4, 3, 2, 1].map(
+          (v) => relevant.filter((i) => i.score === v).length,
+        ),
         score: relevant.length
           ? relevant.reduce((s, r) => s + r.score, 0) / relevant.length
           : null,

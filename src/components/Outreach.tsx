@@ -31,7 +31,7 @@ export function Outreach({
   const [id, setId] = useState("");
   const [title, setTitle] = useState("Coffee this week?");
   const [body, setBody] = useState(
-    "Hi {name}, we’d love to see you again at Banyan Coffee.",
+    "Hi {name}, we’d love to see you again.",
   );
   const [offerId, attach] = useState("");
   const [notice, say] = useState("");

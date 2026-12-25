@@ -1,5 +1,6 @@
 "use client"
 
+import {StampEditor} from '@/components/Club'
 import {Retention} from "@/components/Retention"
 import {Cases} from "@/components/Cases"
 import {earn} from "@/lib/earn"
@@ -2836,7 +2837,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                             </section>
 
 
-                            <Retention pin={sessionPin} mode="economics" cafe={restaurantId}/>
+                            <StampEditor pin={sessionPin}/><Retention pin={sessionPin} mode="economics" cafe={restaurantId}/>
                             {programToast && (
                               <p className="text-emerald-700 text-sm font-bold bg-emerald-50 p-3 rounded-xl border border-emerald-100 mb-4">
                                 {programToast}

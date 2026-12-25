@@ -29,11 +29,28 @@ const m = memberships[0],
 const wallet = () =>
   api("customer/wallet?userId=" + userId + "&restaurantId=" + restaurantId);
 const w = await wallet();
+const order = (member = m.id) => ({
+  member,
+  restaurantId,
+  key: crypto.randomUUID(),
+  items: [{ id: w.menuItems.find((i) => i.name === "Toast").id, qty: 5 }],
+});
+const rateItems = (t) =>
+  JSON.parse(t.receipt).lines.map((x) => ({
+    id: x.id,
+    score: 3,
+    issue: "",
+    favorite: false,
+  }));
+const milestone = async () =>
+  (await api("club?user=" + userId)).cards[0].tickets.find(
+    (t) => t.source === "MILESTONE",
+  ).code;
 assert.equal(w.membership.pointsBalance, 160);
 await api("dashboard/" + restaurantId + "?pin=" + dashboardPin);
 const a = await api("staff/award", {
   restaurantId,
-  phone: m.user.phoneNumber,
+  ...order(),
   billAmount: 500,
 });
 pin = dashboardPin;
@@ -50,6 +67,7 @@ const hist =
 const history = (await api(hist)).history;
 const transactionId = history[0].id;
 const rating = {
+  items: rateItems(history[0]),
   ...base,
   ratings: { food: 3, service: 1, value: 4, ambience: 4 },
   comment: "Slow service",
@@ -102,6 +120,7 @@ await api("cases", { ...edit, revision: 2 });
 const second = await api("customer/feedback", {
   ...rating,
   transactionId: history[1].id,
+  items: rateItems(history[1]),
   feedbackMode: "ENHANCED",
   issueDishIds: [w.menuItems[0].id],
 });
