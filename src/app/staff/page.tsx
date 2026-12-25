@@ -135,7 +135,7 @@ export default function Staff() {
       if (x.kind === "reward") check(x.code);
     }
   }, []);
-  if (!c) return <Waiting error={error} />;
+  if (!c) return <Waiting error={error} label="Staff portal" />;
   const card = c;
   const lines = c.menu
     .filter((i) => qty[i.id])
@@ -150,6 +150,8 @@ export default function Staff() {
     ),
     stamp = stampsFor(c.rule, lines, c.stamps);
   function update(id: string, n: number) {
+    done(null);
+    notify("");
     key.current = "";
     change({ ...qty, [id]: Math.max(0, Math.min(20, n)) });
   }
@@ -193,7 +195,7 @@ export default function Staff() {
     }
     notify("Code not recognised for this restaurant or member.");
   }
-  async function pay() {
+  async function logVisit() {
     if (busy) return;
     key.current ||= crypto.randomUUID();
     wait(true);
@@ -244,11 +246,16 @@ export default function Staff() {
       </header>
       <div className="between welcome">
         <div>
-          <small>STAFF CHECKOUT</small>
+          <small>STAFF PORTAL</small>
           <h1>{c.name}</h1>
         </div>
         <Mark name={c.name} size={36} />
       </div>
+      {!scan && msg && (
+        <div className="toast" role="status">
+          {msg}
+        </div>
+      )}
       <div className="columns">
         <div>
           <section className="panel">
@@ -280,12 +287,18 @@ export default function Staff() {
               ))}
             </select>
             <p>
-              {c.tier.name} · {c.points} pts · {c.stamps} stamps ·{" "}
-              {c.tickets.length} active codes
+              {c.tier.name} · {c.points} pts · {c.stamps}{" "}
+              {c.stamps === 1 ? "stamp" : "stamps"} · {c.tickets.length} active
+              codes
             </p>
+            <div className="mobile-jumps">
+              <a href="#redeem">Redeem reward</a>
+              <a href="#visit">Review visit ↓</a>
+            </div>
           </section>
           <section className="panel">
-            <h3>Menu</h3>
+            <h3>What did they have?</h3>
+            <p>Tap again to add another.</p>
             <div className="pills">
               {["All", ...new Set(c.menu.map((x) => x.category))].map((x) => (
                 <button
@@ -327,9 +340,8 @@ export default function Staff() {
                       </span>
                       <b>{x.name}</b>
                       <small>
-                        ₹{x.price}
                         {c.rule?.enabled && c.rule.items.includes(x.id)
-                          ? " · Stamp"
+                          ? "Earns stamps"
                           : ""}
                       </small>
                     </button>
@@ -339,99 +351,9 @@ export default function Staff() {
           </section>
         </div>
         <div>
-          <section className="panel order">
+          <section className="panel" id="redeem">
             <div className="between">
-              <h3>Current order</h3>
-              <ShoppingBag size={20} />
-            </div>
-            {!lines.length && <p>Tap menu items to add them to this order.</p>}
-            {lines.map((x) => (
-              <div key={x.id} className="row">
-                <span>
-                  <b>{x.name}</b>₹{x.price * x.qty}
-                </span>
-                <button
-                  disabled={busy}
-                  className="round"
-                  aria-label={"Remove " + x.name}
-                  onClick={() => update(x.id, x.qty - 1)}
-                >
-                  <Minus size={16} />
-                </button>
-                {x.qty}
-                <button
-                  disabled={busy || x.qty >= 20}
-                  className="round"
-                  aria-label={"Increase " + x.name}
-                  onClick={() => update(x.id, x.qty + 1)}
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
-            ))}
-            <select
-              aria-label="Voucher"
-              disabled={busy}
-              value={voucher}
-              onChange={(e) => {
-                apply(e.target.value);
-                key.current = "";
-              }}
-            >
-              <option value="">No voucher</option>
-              {offers.map((o) => (
-                <option key={o.code} value={o.code}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-            {selected?.offer?.type === "FREE_ITEM" && (
-              <p>Hand over the complimentary item separately.</p>
-            )}
-            <div className="between">
-              <p>Subtotal</p>₹{bill.gross}
-            </div>
-            <div className="between">
-              <p>Discount</p>−₹{bill.discount}
-            </div>
-            <div className="between line">
-              <h3>Total</h3>
-              <h2>₹{bill.net}</h2>
-            </div>
-            <p>
-              +{bill.points + bill.bonus} points · +{stamp.stamps} stamps{" "}
-              {stamp.cycles ? " · " + stamp.cycles + " free rewards" : ""}
-            </p>
-            {bill.minimum > bill.gross && (
-              <p>Minimum ₹{bill.minimum} for this voucher</p>
-            )}
-            <button
-              className="solid"
-              disabled={
-                busy ||
-                bill.net <= 0 ||
-                bill.gross < bill.minimum ||
-                (!!voucher && !selected)
-              }
-              onClick={pay}
-            >
-              {busy ? "Updating…" : "Confirm transaction"}
-            </button>
-            <small>Demo only · No payment collected</small>
-            {result && (
-              <div className="success" role="status">
-                <Check /> Recorded · ₹{result.gross - result.discount} ·{" "}
-                {result.stamps} stamps
-                <a className="link" href={"/c/" + c.id}>
-                  Open {c.customer}’s wallet →
-                </a>
-              </div>
-            )}
-            {!scan && msg && <p role="status">{msg}</p>}
-          </section>
-          <section className="panel">
-            <div className="between">
-              <h3>Codes & rewards</h3>
+              <h3>Redeem a reward</h3>
               <button
                 className="link"
                 onClick={() => {
@@ -463,6 +385,119 @@ export default function Staff() {
             >
               Redeem reward
             </button>
+          </section>
+          <section className="panel order" id="visit">
+            <div className="between">
+              <h3>This visit</h3>
+              <ShoppingBag size={20} />
+            </div>
+            {!lines.length && (
+              <p>Select what they had to unlock dish feedback.</p>
+            )}
+            {lines.map((x) => (
+              <div key={x.id} className="row">
+                <span>
+                  <b>{x.name}</b>
+                </span>
+                <button
+                  disabled={busy}
+                  className="round"
+                  aria-label={"Remove " + x.name}
+                  onClick={() => update(x.id, x.qty - 1)}
+                >
+                  <Minus size={16} />
+                </button>
+                {x.qty}
+                <button
+                  disabled={busy || x.qty >= 20}
+                  className="round"
+                  aria-label={"Increase " + x.name}
+                  onClick={() => update(x.id, x.qty + 1)}
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
+            ))}
+            <select
+              aria-label="Voucher"
+              disabled={busy}
+              value={voucher}
+              onChange={(e) => {
+                apply(e.target.value);
+                key.current = "";
+              }}
+            >
+              <option value="">Add a voucher (optional)</option>
+              {offers.map((o) => (
+                <option key={o.code} value={o.code}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+            {selected?.offer?.type === "FREE_ITEM" && (
+              <p>Hand over the complimentary item separately.</p>
+            )}
+            {selected && bill.gross < bill.minimum && (
+              <p>This visit does not meet the voucher minimum.</p>
+            )}
+            {selected && lines.length > 0 && bill.net <= 0 && (
+              <p>This voucher needs additional items.</p>
+            )}
+            {selected &&
+              bill.discount > 0 &&
+              bill.gross >= bill.minimum &&
+              bill.net > 0 && (
+                <p className="pos-note">
+                  Apply{" "}
+                  {selected.offer?.type === "PERCENT_OFF"
+                    ? selected.offer.value + "%"
+                    : "₹" + bill.discount}{" "}
+                  off on your POS
+                  {selected.offer?.type === "PERCENT_OFF"
+                    ? " (₹" + bill.discount + " based on selected items)"
+                    : ""}
+                  .
+                </p>
+              )}
+            {!!lines.length && (
+              <p className="benefits">
+                +{bill.points + bill.bonus} points{" "}
+                {stamp.stamps > 0 &&
+                  " · +" +
+                    stamp.stamps +
+                    (stamp.stamps === 1 ? " stamp" : " stamps")}{" "}
+                {stamp.cycles > 0 &&
+                  " · " +
+                    stamp.cycles +
+                    (stamp.cycles === 1
+                      ? " reward unlocked"
+                      : " rewards unlocked")}
+              </p>
+            )}
+            <button
+              className="solid"
+              disabled={
+                busy ||
+                bill.net <= 0 ||
+                bill.gross < bill.minimum ||
+                (!!voucher && !selected)
+              }
+              onClick={logVisit}
+            >
+              {busy ? "Updating…" : "Save visit"}
+            </button>
+            <small>Handle billing and discounts on your POS.</small>
+            {result && (
+              <div className="success" role="status">
+                <Check /> Visit saved · Feedback unlocked
+                {result.discount > 0 && (
+                  <b>POS discount · ₹{result.discount}</b>
+                )}
+                <a className="link" href={"/c/" + c.id}>
+                  Open {c.customer}’s wallet →
+                </a>
+              </div>
+            )}
           </section>
         </div>
       </div>

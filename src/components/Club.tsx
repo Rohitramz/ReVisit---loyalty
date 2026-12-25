@@ -1,4 +1,5 @@
 "use client";
+import { Opening } from "./Opening";
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { cardData } from "@/lib/cardData";
 import QR from "qrcode";
@@ -133,7 +134,13 @@ export function Roles() {
     </button>
   );
 }
-export function Waiting({ error }: { error: string }) {
+export function Waiting({
+  error,
+  label = "Customer wallet",
+}: {
+  error: string;
+  label?: string;
+}) {
   return (
     <main className="club waiting">
       {error ? (
@@ -144,10 +151,7 @@ export function Waiting({ error }: { error: string }) {
           </a>
         </>
       ) : (
-        <>
-          <div className="skeleton" />
-          Opening your membership…
-        </>
+        <Opening label={label} />
       )}
     </main>
   );

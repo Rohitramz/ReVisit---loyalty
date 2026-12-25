@@ -1,4 +1,5 @@
 "use client";
+import { Opening } from "@/components/Opening";
 import { useState, useEffect, useRef } from "react";
 import {
   Bell,
@@ -42,12 +43,22 @@ const time = (n: number) =>
     hour: "numeric",
     minute: "2-digit",
   });
-function Pass({ c, show }: { c: Card; show: () => void }) {
+function Pass({
+  c,
+  show,
+  overview = false,
+}: {
+  overview?: boolean;
+  c: Card;
+  show: () => void;
+}) {
   return (
     <button
       onClick={show}
       className={"bank tone" + brands.indexOf(c.name)}
-      aria-label={"Show " + c.name + " membership"}
+      aria-label={
+        overview ? "Open " + c.name : "Show " + c.name + " membership"
+      }
     >
       <svg aria-hidden="true" viewBox="0 0 400 224" preserveAspectRatio="none">
         {Array.from({ length: 34 }, (_, i) => (
@@ -85,7 +96,7 @@ function Pass({ c, show }: { c: Card; show: () => void }) {
         <span className="cardid">
           {c.customer}　·　{c.number.slice(0, 5)} {c.number.slice(5)}
         </span>
-        <QrCode size={28} />
+        {overview ? <ArrowUpRight size={26} /> : <QrCode size={28} />}
       </span>
     </button>
   );
@@ -145,7 +156,7 @@ function Rate({ c, t, done }: { c: Card; t: Visit; done: () => void }) {
   return (
     <>
       <p>
-        {c.name} · ₹{t.bill} · {time(t.at)}
+        {c.name} · {time(t.at)}
       </p>
       <h3>What you ordered</h3>
       {t.receipt!.lines.map((l, i) => {
@@ -232,7 +243,11 @@ function Rate({ c, t, done }: { c: Card; t: Visit; done: () => void }) {
 }
 export default function Wallet() {
   const { cards, c, load, error, say } = useCards();
-  const [tab, go] = useState("Home"),
+  const [tab, go] = useState(() =>
+      typeof window !== "undefined" && window.location.pathname === "/c/home"
+        ? "Cards"
+        : "Home",
+    ),
     [modal, open] = useState(""),
     [tx, select] = useState(""),
     [code, ticket] = useState(""),
@@ -241,12 +256,13 @@ export default function Wallet() {
     [info, notify] = useState(""),
     [focus, highlight] = useState(""),
     [campaign, link] = useState("");
-  const touch = useRef(0),
-    init = useRef(false);
+  const [opening, setOpening] = useState("");
+  const init = useRef(false);
   useEffect(() => {
     if (!c || init.current) return;
     init.current = true;
     const q = new URLSearchParams(location.search);
+    if (location.pathname === "/c/home") go("Cards");
     if (q.get("offer")) {
       highlight(q.get("offer")!);
       link(q.get("campaign") || "");
@@ -268,9 +284,22 @@ export default function Wallet() {
       return () => clearTimeout(t);
     }
   }, [info]);
+  useEffect(() => {
+    const back = () => {
+      if (location.pathname === "/c/home") {
+        go("Cards");
+        open("");
+      } else {
+        go("Home");
+        open("");
+      }
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+  if (opening) return <Opening label={opening} />;
   if (!c) return <Waiting error={error} />;
   const active = c,
-    idx = cards.indexOf(c),
     unread = c.messages.filter((m) => !m.readAt).length;
   const visits = c.activity.filter((t) => t.type === "EARN"),
     pending = visits.filter((t) => !t.done && t.receipt);
@@ -278,7 +307,7 @@ export default function Wallet() {
   const chosen = c.tickets.find((p) => p.code === code);
   const goal = c.rewards.find((x) => x.pointsCost > c.points),
     rule = c.rule;
-  const history = cards
+  const history = [c]
     .flatMap((card) => card.activity.map((t) => ({ ...t, card })))
     .sort((a, b) => b.at - a.at);
   function navigate(s: string) {
@@ -286,24 +315,29 @@ export default function Wallet() {
     open("");
     window.scrollTo(0, 0);
   }
-  async function change(x: Card) {
-    if (busy || active.id === x.id) return;
+  async function enterCafe(x: Card) {
+    if (busy) return;
     wait(true);
+    setOpening(x.name);
     try {
-      await switchCafe(x.id);
-      await load();
+      if (x.id !== active.id) {
+        await switchCafe(x.id);
+        const data = await load();
+        if (data?.current !== x.id)
+          throw Error("Please try opening this card again.");
+      }
+      sort("All");
       highlight("");
       link("");
-      open("");
-      window.history.replaceState(null, "", "/c/" + x.id);
+      notify("");
+      window.history.pushState(null, "", "/c/" + x.id);
+      navigate("Home");
     } catch (e) {
       say((e as Error).message);
     } finally {
       wait(false);
+      setOpening("");
     }
-  }
-  function next(n: number) {
-    void change(cards[(idx + n + cards.length) % cards.length]);
   }
   function staff() {
     sessionStorage.setItem("sample_phone", active.phone);
@@ -327,7 +361,7 @@ export default function Wallet() {
       });
       await load();
       ticket(d.code || d.redemptionCode);
-      open("At checkout");
+      open("Reward code");
     } catch (e) {
       notify((e as Error).message);
     } finally {
@@ -352,13 +386,7 @@ export default function Wallet() {
           value={filter}
           onChange={(e) => sort(e.target.value)}
         >
-          {[
-            "All",
-            "Earned",
-            "Spent",
-            "Receipts",
-            ...cards.map((x) => x.name),
-          ].map((x) => (
+          {["All", "Earned", "Spent", "Visits"].map((x) => (
             <option key={x}>{x}</option>
           ))}
         </select>
@@ -371,7 +399,7 @@ export default function Wallet() {
               filter === t.card.name ||
               (filter === "Earned" && t.points > 0) ||
               (filter === "Spent" && t.points < 0) ||
-              (filter === "Receipts" && t.receipt),
+              (filter === "Visits" && t.receipt),
         )
         .slice(0, all ? undefined : 4)
         .map((t) => (
@@ -379,7 +407,6 @@ export default function Wallet() {
             className="row"
             key={t.id}
             onClick={async () => {
-              await change(t.card);
               select(t.id);
               open("Activity details");
             }}
@@ -389,9 +416,7 @@ export default function Wallet() {
             </i>
             <span>
               <b>{t.type === "EARN" ? t.card.name : t.description || t.type}</b>
-              <small>
-                {time(t.at)} {t.bill > 0 ? " · ₹" + t.bill : ""}
-              </small>
+              <small>{time(t.at)}</small>
             </span>
             <strong>
               {t.points > 0 ? "+" : ""}
@@ -436,19 +461,58 @@ export default function Wallet() {
       </p>
     </section>
   );
+  if (tab === "Cards")
+    return (
+      <main className="club wallet library-home">
+        <header className="between brandbar">
+          <a href="/">
+            Re<span>Visit</span>
+          </a>
+          <Roles />
+        </header>
+        <div className="welcome">
+          <small>YOUR LOYALTY WALLET</small>
+          <h1>Hello, {c.customer}</h1>
+          <p>Choose a café to see rewards, feedback and activity.</p>
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <div className="rv-cards">
+          {cards.map((x) => (
+            <div key={x.id}>
+              <Pass c={x} overview show={() => enterCafe(x)} />
+              <button
+                type="button"
+                className="rv-caption"
+                onClick={() => enterCafe(x)}
+              >
+                <span>{x.tier.name} membership</span>
+                <span>
+                  {x.activity.filter(
+                    (t) => t.type === "EARN" && !t.done && t.receipt,
+                  ).length
+                    ? "Feedback available"
+                    : "View café"}{" "}
+                  <ChevronRight size={15} />
+                </span>
+              </button>
+            </div>
+          ))}
+        </div>
+      </main>
+    );
   const home = tab === "Home";
   return (
     <main className="club wallet">
       <header className="between brandbar">
-        <a href="/">
-          Re<span>Visit</span>
+        <a className="all-cafes" href="/c/home">
+          <ChevronLeft size={18} /> All cards
         </a>
         <Roles />
       </header>
       <div className="between welcome">
         <div>
-          <small>{home ? "YOUR LOYALTY WALLET" : c.name}</small>
-          <h1>{home ? "Hello, " + c.customer : tab}</h1>
+          <small>{home ? "MY MEMBERSHIP" : c.name}</small>
+          <h1>{home ? c.name : tab}</h1>
         </div>
         <button
           className="round"
@@ -467,41 +531,8 @@ export default function Wallet() {
       <div className={home ? "columns" : "single"}>
         {home && (
           <div>
-            <div
-              className="stack"
-              onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-              onTouchEnd={(e) => {
-                const delta = touch.current - e.changedTouches[0].clientX;
-                if (Math.abs(delta) > 45) next(Math.sign(delta));
-              }}
-            >
-              <Pass key={c.id} c={c} show={() => open("Membership")} />
-            </div>
-            <div className="dots">
-              <button
-                aria-label="Previous card"
-                disabled={busy}
-                onClick={() => next(-1)}
-              >
-                <ChevronLeft size={18} />
-              </button>
-              {cards.map((x) => (
-                <button
-                  aria-label={x.name}
-                  key={x.id}
-                  aria-pressed={x.id === c.id}
-                  onClick={() => change(x)}
-                >
-                  <i />
-                </button>
-              ))}
-              <button
-                aria-label="Next card"
-                disabled={busy}
-                onClick={() => next(1)}
-              >
-                <ChevronRight size={18} />
-              </button>
+            <div className="solo-card">
+              <Pass c={c} show={() => open("Membership")} />
             </div>
             <div className="actions">
               {actions.map(([label, Icon, fn]) => (
@@ -517,27 +548,12 @@ export default function Wallet() {
           </div>
         )}
         <div>
-          {!home && tab !== "Cards" && tab !== "Activity" && (
-            <select
-              value={c.id}
-              aria-label="Selected card"
-              onChange={(e) =>
-                change(cards.find((x) => x.id === e.target.value)!)
-              }
-            >
-              {cards.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name} · {x.points} pts
-                </option>
-              ))}
-            </select>
-          )}
           {home && (
             <>
               {pending[0] && (
                 <button className="callout" onClick={() => review(pending[0])}>
                   <span>
-                    <small>FEEDBACK · ₹{pending[0].bill}</small>
+                    <small>VISIT FEEDBACK</small>
                     <b>How was your last visit?</b>Rate your order for up to{" "}
                     {Math.max(c.normal, c.enhanced)} points
                   </span>
@@ -578,18 +594,6 @@ export default function Wallet() {
               </section>
             </>
           )}
-          {tab === "Cards" &&
-            cards.map((x) => (
-              <div key={x.id} className="cardwrap">
-                <Pass
-                  c={x}
-                  show={async () => {
-                    await change(x);
-                    navigate("Home");
-                  }}
-                />
-              </div>
-            ))}
           {tab === "Activity" && (
             <section className="panel">{activity(true)}</section>
           )}
@@ -641,9 +645,7 @@ export default function Wallet() {
                       <ReceiptText />
                     </i>
                     <span>
-                      <b>
-                        ₹{t.bill} · {time(t.at)}
-                      </b>
+                      <b>{time(t.at)}</b>
                       <small>
                         {t.receipt?.lines.map((x) => x.name).join(", ")}
                       </small>
@@ -661,7 +663,7 @@ export default function Wallet() {
                   key={p.code}
                   onClick={() => {
                     ticket(p.code);
-                    open("At checkout");
+                    open("Reward code");
                   }}
                 >
                   <i>
@@ -770,7 +772,7 @@ export default function Wallet() {
         {(
           [
             ["Home", House],
-            ["Cards", WalletCards],
+            ["Feedback", MessageCircle],
             ["Rewards", Gift],
             ["Activity", History],
             ["Profile", UserRound],
@@ -815,20 +817,14 @@ export default function Wallet() {
                   <b>
                     {l.qty} × {l.name}
                   </b>
-                  ₹{l.qty * l.price}{" "}
+
                   {current.feedback?.items?.find((i) => i.id === l.id)?.score &&
                     " · " +
                       current.feedback.items.find((i) => i.id === l.id)?.score +
                       "★"}
                 </div>
               ))}
-              {current.receipt && (
-                <p>
-                  Subtotal ₹{current.receipt.gross} · Discount ₹
-                  {current.receipt.discount} · Paid ₹{current.bill} ·{" "}
-                  {current.receipt.stamps} stamps
-                </p>
-              )}
+              {current.receipt && <p>{current.receipt.stamps} stamps</p>}
               <b>
                 {current.description || current.type} · {current.points} points
               </b>
@@ -855,7 +851,7 @@ export default function Wallet() {
               </button>
             </div>
           )}
-          {modal === "At checkout" &&
+          {modal === "Reward code" &&
             (chosen ? (
               <div className="text-center">
                 <h3>{chosen.name}</h3>
@@ -863,14 +859,14 @@ export default function Wallet() {
                 <b>{chosen.code}</b>
                 <p>
                   {chosen.cost
-                    ? chosen.cost + " points at checkout"
+                    ? chosen.cost + " points at redemption"
                     : chosen.source}
                   {chosen.expires
                     ? " · Until " + time(+new Date(chosen.expires))
                     : ""}
                 </p>
                 <button className="solid" onClick={staff}>
-                  Use at staff checkout
+                  Continue as staff
                 </button>
                 {["POINTS", "Offer"].includes(chosen.source) && (
                   <button

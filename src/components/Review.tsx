@@ -1,9 +1,12 @@
 "use client";
+import { Opening } from "./Opening";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ReVisitLogo } from "./ReVisitLogo";
 import { Store, Wallet, Receipt, ArrowUpRight } from "lucide-react";
-type Review = {name:string;cafes:{id:string,name:string}[];
+type Review = {
+  name: string;
+  cafes: { id: string; name: string }[];
   id: string;
   dashboardPin: string;
   memberships: {
@@ -23,8 +26,8 @@ const actions = [
     Wallet,
   ],
   [
-    "Staff checkout",
-    "Record a bill or validate a code at the counter.",
+    "Staff portal",
+    "Log a visit, collect dish feedback and redeem rewards.",
     Receipt,
   ],
 ] as const;
@@ -64,11 +67,22 @@ export function Review() {
       })
       .catch((e) => setError(e.message));
   }, [path]);
-  useEffect(()=>{const roles=()=>{void load().then(d=>{setData(d);setPerson(localStorage.getItem("loyalty_user_id")||"")})};window.addEventListener("roles",roles);return()=>window.removeEventListener("roles",roles)},[])
+  useEffect(() => {
+    const roles = () => {
+      void load().then((d) => {
+        setData(d);
+        setPerson(localStorage.getItem("loyalty_user_id") || "");
+      });
+    };
+    window.addEventListener("roles", roles);
+    return () => window.removeEventListener("roles", roles);
+  }, []);
   const current =
     data?.memberships.find((m) => m.user.id === person) || data?.memberships[0];
+  const [label, setLabel] = useState("ReVisit");
   async function enter(role: number, id?: string, reset = false) {
     if (busy) return;
+    setLabel(actions[role]?.[0] || "Customer wallet");
     setBusy(true);
     setError("");
     try {
@@ -83,9 +97,9 @@ export function Review() {
       location.assign(
         [
           "/dashboard/" + d.id,
-          "/c/" + d.id,
+          "/c/home",
           "/staff?restaurantId=" + d.id,
-          "/c/"+d.id+"?tab=Inbox",
+          "/c/" + d.id + "?tab=Inbox",
           "/",
         ][role],
       );
@@ -94,10 +108,49 @@ export function Review() {
       setBusy(false);
     }
   }
-  useEffect(()=>{const toggle=()=>setOpen(true);window.addEventListener('roles',toggle);return()=>window.removeEventListener('roles',toggle)},[])
+  useEffect(() => {
+    const toggle = () => setOpen(true);
+    window.addEventListener("roles", toggle);
+    return () => window.removeEventListener("roles", toggle);
+  }, []);
+  useEffect(() => {
+    const reset = () => setBusy(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+  if (busy) return <Opening label={label} />;
   const picker = (
     <div className="flex flex-wrap items-center gap-2">
-      {data&&<select className="bg-violet-50 p-2 rounded-xl" aria-label="Restaurant" value={data.id} onChange={async e=>{try{const d=await load("switch",e.target.value);sessionStorage.setItem("revisit_dash_"+d.id,d.dashboardPin);location.assign(home?"/":path.startsWith("/dashboard")?"/dashboard/"+d.id:path.startsWith("/staff")?"/staff?restaurantId="+d.id:"/c/"+d.id)}catch{setError("Try reopening the demo.")}}}>{data.cafes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}
+      {data && (
+        <select
+          className="bg-violet-50 p-2 rounded-xl"
+          aria-label="Restaurant"
+          value={data.id}
+          onChange={async (e) => {
+            try {
+              const d = await load("switch", e.target.value);
+              sessionStorage.setItem("revisit_dash_" + d.id, d.dashboardPin);
+              location.assign(
+                home
+                  ? "/"
+                  : path.startsWith("/dashboard")
+                    ? "/dashboard/" + d.id
+                    : path.startsWith("/staff")
+                      ? "/staff?restaurantId=" + d.id
+                      : "/c/" + d.id,
+              );
+            } catch {
+              setError("Try reopening the demo.");
+            }
+          }}
+        >
+          {data.cafes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      )}
       {current && (
         <select
           className="rounded-xl px-3 py-2 text-sm bg-violet-50 text-violet-950"
@@ -132,7 +185,9 @@ export function Review() {
         <button
           className="rv-link"
           onClick={() => {
-            if (confirm("Reset all three sample restaurants and your activity?"))
+            if (
+              confirm("Reset all three sample restaurants and your activity?")
+            )
               enter(4, undefined, true);
           }}
         >
@@ -141,7 +196,7 @@ export function Review() {
       )}
     </div>
   );
-  if(!open&&(path.startsWith("/c/")||path==="/staff"))return null
+  if (!open && (path.startsWith("/c/") || path === "/staff")) return null;
   if (!home)
     return (
       <div className="fixed bottom-4 right-4 z-[999] role-dock text-sm text-gray-900">
@@ -155,7 +210,7 @@ export function Review() {
             {[
               "Owner dashboard",
               "Customer wallet",
-              "Staff checkout",
+              "Staff portal",
               "Inbox",
             ].map((s, i) => (
               <button
@@ -170,10 +225,7 @@ export function Review() {
             {error}
           </div>
         )}
-        <button
-          className="role-btn"
-          onClick={() => setOpen(!open)}
-        >
+        <button className="role-btn" onClick={() => setOpen(!open)}>
           {open ? "Close ×" : "Switch role"}
         </button>
       </div>

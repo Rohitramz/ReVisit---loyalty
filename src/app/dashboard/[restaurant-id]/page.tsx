@@ -1,5 +1,6 @@
 "use client"
 
+import {Opening} from '@/components/Opening'
 import {StampEditor} from '@/components/Club'
 import {Retention} from "@/components/Retention"
 import {Cases} from "@/components/Cases"
@@ -789,7 +790,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
     setProgramSaving(false)
   }
 
-  if (loading) return <div className="min-h-screen bg-[#faf8fc] flex items-center justify-center"><div className="w-10 h-10 rounded-full border-4 border-primary-200 border-t-primary-600 animate-spin"></div></div>
+  if (loading) return <Opening label="Owner dashboard"/>
 
   // ─── LOGIN SCREEN ─────────────────────────────────────────────────────────────
   if (!isAuthenticated) {
