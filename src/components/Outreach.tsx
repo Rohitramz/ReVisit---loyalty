@@ -24,6 +24,7 @@ export function Outreach({
   offers: Offer[];
   one?: boolean;
 }) {
+  const [holdout, reserve] = useState(0);
   const [items, setItems] = useState<Item[]>([]);
   const [group, groupBy] = useState("All");
   const [selected, select] = useState<string[] | null>(null);
@@ -45,6 +46,10 @@ export function Outreach({
   const audience = people.filter((m) =>
     selected ? selected.includes(m.id) : group === "All" || group === m.segment,
   );
+  const excluded =
+    audience.length >= 5 && holdout
+      ? Math.max(1, Math.round((audience.length * holdout) / 100))
+      : 0;
   async function submit(send: boolean) {
     if (busy || !audience.length) return;
     setBusy(true);
@@ -61,6 +66,7 @@ export function Outreach({
           offerId,
           audience: audience.map((m) => m.id),
           send,
+          holdout,
         }),
       });
       const json = await r.json();
@@ -68,11 +74,14 @@ export function Outreach({
       say(
         send
           ? "Delivered to " +
-              audience.length +
+              json.delivered +
               " inboxes. Switch to a recipient and open Inbox."
           : "Draft saved under Messaging.",
       );
-      if (send) setId("");
+      if (send) {
+        setId("");
+        window.dispatchEvent(new Event("rv-sent"));
+      }
       await refresh();
     } catch (e) {
       say((e as Error).message);
@@ -100,6 +109,25 @@ export function Outreach({
               <option key={g}>{g}</option>
             ))}
           </select>
+        </label>
+      )}
+      {audience.length >= 5 && (
+        <label>
+          Random comparison group at send time
+          <select
+            value={holdout}
+            onChange={(e) => reserve(Number(e.target.value))}
+          >
+            <option value={0}>Everyone receives this message</option>
+            <option value={10}>Reserve 10%</option>
+            <option value={20}>Reserve 20%</option>
+          </select>
+          {excluded > 0 && (
+            <p>
+              {excluded} will receive no message from this send. Confirm again
+              when loading drafts.
+            </p>
+          )}
         </label>
       )}
       <details>
@@ -147,7 +175,7 @@ export function Outreach({
         className="primary"
         onClick={() => submit(true)}
       >
-        Send to {audience.length}
+        Send to {audience.length - excluded}
       </button>
       <p role="status">{notice}</p>
       {!one && (
@@ -167,6 +195,7 @@ export function Outreach({
               ) : (
                 <button
                   onClick={() => {
+                    reserve(0);
                     setId(i.id);
                     setTitle(i.title);
                     setBody(i.body);

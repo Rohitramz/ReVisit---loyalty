@@ -96,13 +96,15 @@ export async function POST(req: Request) {
       if (!Number.isFinite(bonusPoints) || bonusPoints < 0) bonusPoints = 0
     }
 
+    const cap=parseOfferRulesExtended(offer.rulesJson).maxDiscountCap
+    const discount=offer.type==="PERCENT_OFF"||offer.type==="FLAT_OFF"?billNum==null?null:Math.min(billNum,Math.max(0,offer.type==="PERCENT_OFF"?Math.min(Math.round(billNum*(offer.value??0)/100),cap&&cap>0?cap:Infinity):(offer.value??0))):offer.type==="FREE_ITEM"?null:0
     const updated = await prisma.$transaction(async (tx) => {
       const r = await tx.offerRedemption.update({
         where: { id: redemption.id,status:"PENDING" },
         data: {
           status: "COMPLETED",
           completedAt: new Date(),
-          billAmount: billNum === undefined ? null : billNum,
+          billAmount: billNum === undefined ? null : billNum,discount,
         },
       })
 

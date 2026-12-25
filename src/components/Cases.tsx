@@ -40,6 +40,7 @@ export function Cases({ pin }: { pin: string }) {
     [reply, write] = useState(""),
     [offerId, attach] = useState(""),
     [busy, wait] = useState(false);
+  useEffect(()=>{const name=new URLSearchParams(location.search).get("reviews");if(name){search(name);show(true)}},[])
   const load = useCallback(async () => {
     try {
       const r = await fetch("/api/cases", {

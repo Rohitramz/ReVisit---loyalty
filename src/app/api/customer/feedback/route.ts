@@ -1,3 +1,4 @@
+import {automatic} from "@/lib/journeys"
 import { allow, denied } from "@/lib/review";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
       })) !== ids.length
     )
       return denied();
-    return await prisma.$transaction(async (db) => {
+    const response=await prisma.$transaction(async (db) => {
       const cafe = await db.restaurant.findUniqueOrThrow({
         where: { id: restaurantId },
       });
@@ -165,6 +166,8 @@ export async function POST(request: Request) {
         overallRating,
       });
     });
+    if(response.ok)await automatic(restaurantId,["recover","goal"],membership.id,transactionId)
+    return response
   } catch {
     return NextResponse.json(
       {

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { ReVisitLogo } from "@/components/ReVisitLogo"
 import {Statement} from "@/components/Passes"
+import {Retention} from "@/components/Retention"
 import {Outreach} from "@/components/Outreach"
 import { IndividualCampaignCard } from "@/components/IndividualCampaignCard"
 import {
@@ -295,7 +296,7 @@ export default function CustomerProfilePage() {
             )}
 
             <div ref={campaignCardRef}>
-              <Outreach one people={[{id:membershipId,name:c.name}]} offers={data?.offers||[]}/><Statement member={membershipId}/>
+              <Retention mode="profile" cafe={restaurantId} pin={pin||""} member={membershipId}/><Statement member={membershipId}/>
             </div>
 
             {/* KPI Strip */}

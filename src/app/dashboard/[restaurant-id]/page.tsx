@@ -1,5 +1,6 @@
 "use client"
 
+import {Retention} from "@/components/Retention"
 import {Cases} from "@/components/Cases"
 import {earn} from "@/lib/earn"
 import { use, useMemo, useState, useEffect } from "react"
@@ -529,6 +530,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
               sessionStorage.setItem(`revisit_dash_${restaurantId}`, pinToTest)
               setDashboardData(data)
               setIsAuthenticated(true)
+              if(new URLSearchParams(location.search).has("reviews"))setActiveTab("feedback")
               setRewardsState(data.rewards ?? [])
               // Prime offer list and program builder from server data
               setOffersData(data.offers ?? [])
@@ -1201,7 +1203,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
 
                   {activeTab === "feedback" && (
                     <div className="animate-in fade-in duration-300 space-y-6">
-                      <Cases pin={sessionPin}/>
+                      <Cases pin={sessionPin}/><Retention pin={sessionPin} mode="menu" cafe={restaurantId}/>
                       {/* Feedback bonus settings */}
                       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 shadow-sm">
                         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
@@ -2834,6 +2836,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                             </section>
 
 
+                            <Retention pin={sessionPin} mode="economics" cafe={restaurantId}/>
                             {programToast && (
                               <p className="text-emerald-700 text-sm font-bold bg-emerald-50 p-3 rounded-xl border border-emerald-100 mb-4">
                                 {programToast}
@@ -3184,7 +3187,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                        </div>
                    )}
 
-{activeTab==="messaging"&&<Outreach people={dashboardData.customers} offers={offersData}/>}
+{activeTab==="messaging"&&<Retention pin={sessionPin} mode="messages" cafe={restaurantId}/>}
                    {activeTab === "competitors" && (
                        <div className="animate-in fade-in duration-300 flex flex-col items-center justify-center py-20 text-center">
                            <div className="w-20 h-20 bg-primary-50 border border-primary-100 rounded-3xl shadow-sm flex items-center justify-center text-primary-400 mb-6">

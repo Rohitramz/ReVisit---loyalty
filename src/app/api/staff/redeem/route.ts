@@ -25,7 +25,7 @@ export async function POST(req: Request) {
       const cost = pass.cost ?? pass.reward.pointsCost;
       const lock = await tx.redemption.updateMany({
         where: { id: pass.id, status: "PENDING" },
-        data: { status: "COMPLETED", completedAt: new Date() },
+        data: { status: "COMPLETED", completedAt: new Date(),fulfilledCost:pass.reward.unitCost },
       });
       if (!lock.count) throw Error("used");
       const debit = await tx.membership.updateMany({

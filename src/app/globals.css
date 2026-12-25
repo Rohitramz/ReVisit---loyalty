@@ -76,3 +76,16 @@
 .rv-tool button:disabled{opacity:.5}
 .rv-tool .primary{background:#6d28d9;color:white}
 .rv-tool p{margin:8px 0;overflow-wrap:anywhere}
+.rv-grow{min-width:0;padding:clamp(14px,2vw,26px);box-shadow:0 4px 18px #2e106508}
+.rv-grow fieldset{min-width:0}
+.rv-grow .rv-tool{margin:8px 0;padding:6px 0;border:none}
+.rv-grow .rv-row{border-top:1px solid #ebe8f2;margin-top:14px;padding:16px 0 3px}
+.rv-grow summary{font-size:15px;line-height:1.7}
+.rv-grow p,.rv-grow small{color:#585568;line-height:1.6}
+.rv-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;margin:16px 0}
+.rv-stats div{background:#f7f6fb;padding:14px;border-radius:14px}
+.rv-stats dt{font-size:12px;color:#595469;font-weight:600}
+.rv-stats dd{font-size:19px;letter-spacing:-.03em;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rv-prices{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:center;gap:10px;margin:14px 0}
+.rv-table button{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;text-align:left;width:100%}
+@media(max-width:720px){.rv-prices{grid-template-columns:1fr 1fr}.rv-prices b,.rv-prices button{grid-column:span 2}}

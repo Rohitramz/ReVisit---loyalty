@@ -1,3 +1,4 @@
+import {automatic} from "@/lib/journeys"
 import {earn} from "@/lib/earn"
 import {allow,denied,newCode} from "@/lib/review"
 import { NextResponse } from 'next/server'
@@ -199,6 +200,7 @@ export async function POST(req: Request) {
 
     const updatedMembership = await prisma.membership.findUnique({ where: { id: membership.id } })
 
+    await automatic(restaurant.id,["welcome","thanks","goal"],membership.id)
     return NextResponse.json({ 
       success: true, 
       pointsAwarded, 

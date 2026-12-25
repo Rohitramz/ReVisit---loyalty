@@ -1,3 +1,4 @@
+import { automatic } from "@/lib/journeys";
 import { NextResponse } from "next/server";
 import { randomBytes, randomInt } from "node:crypto";
 import { cookieName, digest, workspace } from "@/lib/review";
@@ -145,7 +146,10 @@ export async function POST(req: Request) {
     ]);
     return Response.json({ userId: m.user.id });
   }
-  if (c && action !== "reset") return view(c.id);
+  if (c && action !== "reset") {
+    await automatic(c.id, ["away", "expiry"]);
+    return view(c.id);
+  }
   const stale = await prisma.restaurant.findMany({
     where: { reviewUntil: { lt: new Date() }, reviewHash: { not: null } },
     take: 2,
@@ -206,6 +210,16 @@ export async function POST(req: Request) {
     profile.membership.pointsBalance += bonus;
     profile.membership.lifetimePointsEarned += bonus;
   }
+  // One labelled example lets a 24-hour workspace display completed return windows.
+  // All return counts are computed from the original visit dates.
+  const sentAt = new Date(Date.now() - 26 * 86400000);
+  const recipients = profiles.filter(
+    (p) => +new Date(p.membership.createdAt) < +sentAt,
+  );
+  const control = recipients.filter((_, i) => i % 5 === 0);
+  const campaignId = randomBytes(14).toString("hex");
+  const title = "Sample · Afternoon coffee",
+    body = "Join us for coffee this week.";
   await prisma.$transaction([
     prisma.restaurant.create({
       data: {
@@ -230,6 +244,8 @@ export async function POST(req: Request) {
         id: i === 0 ? rewardId : undefined,
         name,
         pointsCost: [50, 80, 100, 200][i],
+        retail: [120, 80, 180, 250][i],
+        unitCost: [35, 20, 55, 95][i],
       })),
     }),
     prisma.menuItem.createMany({
@@ -277,6 +293,33 @@ export async function POST(req: Request) {
     prisma.user.createMany({ data: profiles.map((p) => p.user) }),
     prisma.membership.createMany({ data: profiles.map((p) => p.membership) }),
     prisma.transaction.createMany({ data: profiles.flatMap((p) => p.rows) }),
+    prisma.campaign.create({
+      data: {
+        id: campaignId,
+        restaurantId: id,
+        title,
+        body,
+        sentAt,
+        createdAt: sentAt,
+        audience: JSON.stringify(recipients.map((p) => p.membership.id)),
+        control: JSON.stringify(control.map((p) => p.membership.id)),
+      },
+    }),
+    prisma.message.createMany({
+      data: recipients
+        .filter((p) => !control.includes(p))
+        .map((p, i) => ({
+          campaignId,
+          restaurantId: id,
+          membershipId: p.membership.id,
+          kind: "CAMPAIGN",
+          title,
+          body,
+          createdAt: sentAt,
+          status: i % 3 ? "READ" : "UNREAD",
+          readAt: i % 3 ? new Date(+sentAt + 3600000) : null,
+        })),
+    }),
   ]);
   if (c) await clearCafe(c.id);
   const res = await view(id);

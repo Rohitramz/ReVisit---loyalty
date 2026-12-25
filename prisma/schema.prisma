@@ -8,6 +8,7 @@ datasource db {
 }
 
 model Restaurant {
+  journeys Journey[]
   reviewHash String? @unique
   reviewUntil DateTime? @db.Timestamp(3)
   id                    String       @id @default(cuid())
@@ -88,6 +89,8 @@ model Transaction {
 }
 
 model Reward {
+  retail Float?
+  unitCost Float?
   id           String       @id @default(cuid())
   restaurantId String
   name         String
@@ -101,6 +104,7 @@ model Reward {
 }
 
 model Redemption {
+  fulfilledCost Float?
   cost Int?
   source String @default("POINTS")
   expiresAt DateTime?
@@ -129,6 +133,7 @@ model MenuItem {
 }
 
 model Message {
+  triggerKey String? @unique
   campaignId String?
   campaign Campaign? @relation(fields:[campaignId],references:[id])
   @@unique([campaignId,membershipId])
@@ -182,6 +187,7 @@ model Offer {
 }
 
 model OfferRedemption {
+  discount Float?
   messageId String?
   id            String   @id @default(cuid())
   offerId       String
@@ -208,6 +214,7 @@ model OfferRedemption {
 }
 
 model Campaign {
+  control String @default("[]")
   id String @id @default(cuid())
   restaurantId String
   title String
@@ -229,4 +236,15 @@ model FeedbackCase {
   replies String @default("[]")
   revision Int @default(1)
   updatedAt DateTime @updatedAt
+}
+
+model Journey {
+ restaurantId String
+ restaurant Restaurant @relation(fields:[restaurantId],references:[id],onDelete:Cascade)
+ kind String
+ threshold Int
+ body String
+ offerId String?
+ enabled Boolean @default(false)
+ @@id([restaurantId,kind])
 }
