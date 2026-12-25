@@ -1,6 +1,6 @@
-# Implementation Plan — Rewards Manager (MVP)
+# Implementation Plan - Rewards Manager (MVP)
 
-**Status:** Draft for your approval — **no code changes have been made** for this feature yet.  
+**Status:** Draft for your approval - **no code changes have been made** for this feature yet.
 **Process:** Per your request, this document is the confirmation step **before** implementation. Future builds will follow the same pattern unless you change it.
 
 ---
@@ -15,7 +15,7 @@ Make the **Rewards Manager** tab on `/dashboard/[restaurant-id]` fully functiona
 | Edit reward | Modal prefilled → PATCH → card updates |
 | Activate / deactivate | Soft toggle `isActive` only (no hard delete in UI) |
 | Milestone safety | Block deactivating a reward that is `Restaurant.milestoneRewardId` with a clear error |
-| Customer wallet | Already loads `isActive: true` rewards — no API change required beyond owner actions being correct |
+| Customer wallet | Already loads `isActive: true` rewards - no API change required beyond owner actions being correct |
 | Auth | PIN parity with other dashboard APIs (`offers`, `program`, main dashboard GET) |
 
 ---
@@ -28,7 +28,7 @@ Make the **Rewards Manager** tab on `/dashboard/[restaurant-id]` fully functiona
 | `PATCH/DELETE /api/dashboard/rewards/[id]` | Updates by id only; **no PIN**, **no restaurant ownership check**; DELETE = soft `isActive: false` |
 | Dashboard UI | Rewards tab: placeholder “Add New Reward”, non-functional “Create Reward”, static “Edit” |
 | `GET /api/dashboard/[restaurant-id]` | Returns `rewards` for the restaurant (used after login) |
-| Wallet | `GET /api/customer/wallet` — `findMany` rewards where `isActive: true` |
+| Wallet | `GET /api/customer/wallet` - `findMany` rewards where `isActive: true` |
 | Milestone | `Restaurant.milestoneRewardId` points to a `Reward` id |
 
 ---
@@ -53,7 +53,7 @@ Make the **Rewards Manager** tab on `/dashboard/[restaurant-id]` fully functiona
   - **Milestone guard:** if `restaurant.milestoneRewardId === reward.id`, return **`400`** with message: *This reward is used by your milestone program. Change the milestone reward in Program Builder first.*
   - Otherwise set `isActive: false` (same as today).
 
-**Note:** “Deactivate” in the UI can call **PATCH** with `{ isActive: false }` **or** **DELETE** (both soft). Pick one for consistency; recommendation: **PATCH** for explicit `isActive` toggles, **DELETE** unused or reserved for future hard-delete — for MVP, **use PATCH only** for activate/deactivate to avoid two code paths.
+**Note:** “Deactivate” in the UI can call **PATCH** with `{ isActive: false }` **or** **DELETE** (both soft). Pick one for consistency; recommendation: **PATCH** for explicit `isActive` toggles, **DELETE** unused or reserved for future hard-delete - for MVP, **use PATCH only** for activate/deactivate to avoid two code paths.
 
 ### 3.2 Activate (reactivate)
 
@@ -66,7 +66,7 @@ Make the **Rewards Manager** tab on `/dashboard/[restaurant-id]` fully functiona
 |-------|------|
 | `name` | Non-empty string after trim |
 | `pointsCost` | Integer `> 0` |
-| `description` | Optional; if present, max length (e.g. 2000 chars) — **suggested** |
+| `description` | Optional; if present, max length (e.g. 2000 chars) - **suggested** |
 | `isActive` | Boolean when provided |
 
 ### 3.4 Milestone safety (deactivate only)
@@ -84,7 +84,7 @@ Make the **Rewards Manager** tab on `/dashboard/[restaurant-id]` fully functiona
 
 ### 4.1 State
 
-- `rewardsState: Reward[]` — initialized from `dashboardData.rewards` when dashboard loads / `verifyPin` succeeds.
+- `rewardsState: Reward[]` - initialized from `dashboardData.rewards` when dashboard loads / `verifyPin` succeeds.
 - Modal: `rewardModalOpen`, `rewardModalMode: 'create' | 'edit'`, `editingRewardId`, `rewardForm`, `rewardError`, `rewardSaving`.
 - Keep `dashboardData.rewards` in sync when convenient **or** treat `rewardsState` as source of truth for the Rewards tab and refresh `dashboardData` on successful mutation via partial update or second `verifyPin` (MVP: **update local state from API response** only).
 
@@ -103,7 +103,7 @@ Make the **Rewards Manager** tab on `/dashboard/[restaurant-id]` fully functiona
 
 ### 4.4 Session / PIN errors
 
-- On `401` from rewards API: clear message (“Incorrect PIN” / session) and optionally `sessionStorage` cleanup + force re-login — **match** behavior you want for other dashboard actions (minimal: show error in modal + `setError` on main dashboard if needed).
+- On `401` from rewards API: clear message (“Incorrect PIN” / session) and optionally `sessionStorage` cleanup + force re-login - **match** behavior you want for other dashboard actions (minimal: show error in modal + `setError` on main dashboard if needed).
 
 ---
 
@@ -111,7 +111,7 @@ Make the **Rewards Manager** tab on `/dashboard/[restaurant-id]` fully functiona
 
 | Surface | Expected |
 |---------|----------|
-| Customer wallet | Next wallet fetch shows only active rewards — automatic |
+| Customer wallet | Next wallet fetch shows only active rewards - automatic |
 | Staff redeem | Existing pending redemptions remain valid (by design for MVP) |
 | Dashboard grid | Shows **all** rewards (active + inactive), visually distinct |
 
@@ -153,7 +153,7 @@ Make the **Rewards Manager** tab on `/dashboard/[restaurant-id]` fully functiona
 
 Please reply with:
 
-- **Approved** — implement exactly §3–§7 above, or  
-- **Changes** — bullet edits (e.g. PIN in body vs query, use DELETE vs PATCH only).
+- **Approved** - implement exactly §3–§7 above, or
+- **Changes** - bullet edits (e.g. PIN in body vs query, use DELETE vs PATCH only).
 
 After approval, implementation will produce the code changes and a short **click-by-click verification script** (separate from this file unless you want it appended here).

@@ -29,13 +29,13 @@ const date = (s: string) =>
     hour: "numeric",
     minute: "2-digit",
   });
-export function Cases({ pin }: { pin: string }) {
+export function Cases({ pin, onViewAll }: { pin: string; onViewAll?: () => void }) {
   const [items, set] = useState<Item[]>([]),
     [offers, setOffers] = useState<Offer[]>([]);
   const [filter, choose] = useState("All"),
     [query, search] = useState(""),
     [notice, say] = useState(""),
-    [open, show] = useState(false);
+    [open, show] = useState(true);
   const [active, pick] = useState<Item | null>(null),
     [reply, write] = useState(""),
     [offerId, attach] = useState(""),
@@ -63,7 +63,7 @@ export function Cases({ pin }: { pin: string }) {
   const visible = items.filter(
     (i) =>
       match(i, filter) &&
-      (i.name + " " + (i.comment || ""))
+      (i.name + " " + i.itemRatings.join(" ") + " " + (i.comment || ""))
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
@@ -99,6 +99,24 @@ export function Cases({ pin }: { pin: string }) {
       wait(false);
     }
   }
+  if (onViewAll) return (
+    <section className="rv-tool">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-lg font-bold">Latest dish ratings</h3>
+        <button className="rv-link" onClick={onViewAll}>All feedback →</button>
+      </div>
+      <div className="grid gap-3 md:grid-cols-3 mt-3">
+        {items.slice(0,3).map(item => (
+          <div key={item.id} className="rounded-2xl p-4 bg-violet-50/60">
+            <strong>{item.name} · {item.score}/5</strong>
+            <p className="text-sm text-violet-800 my-2">{item.itemRatings.join(" · ")}</p>
+            <p className="line-clamp-2">{item.comment}</p>
+          </div>
+        ))}
+      </div>
+      {notice && <p>{notice}</p>}
+    </section>
+  );
   return (
     <section className="rv-tool">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -151,7 +169,7 @@ export function Cases({ pin }: { pin: string }) {
           <input
             aria-label="Search reviews"
             value={query}
-            placeholder="Search customer or comment"
+            placeholder="Customer, dish or comment"
             onChange={(e) => search(e.target.value)}
           />
           <div className="max-h-80 overflow-y-auto">
@@ -176,7 +194,7 @@ export function Cases({ pin }: { pin: string }) {
                     {date(i.submitted)} · ₹{i.bill} · {i.mode.toLowerCase()} ·{" "}
                     {i.replies.length} replies
                   </p>
-                  {i.comment && <p className="line-clamp-2">{i.comment}</p>}
+                  <p className="text-xs text-violet-700">{i.itemRatings.join(" · ")}</p>{i.comment && <p className="line-clamp-2">{i.comment}</p>}
                 </div>
                 <button
                   aria-label={"Review " + i.name}

@@ -1,4 +1,5 @@
 "use client";
+import {PageHelp} from "@/components/PageHelp";
 import { Opening } from "@/components/Opening";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -468,7 +469,7 @@ export default function Wallet() {
           <a href="/">
             Re<span>Visit</span>
           </a>
-          <Roles />
+          <div className="flex items-center gap-2"><PageHelp page={tab}/><Roles /></div>
         </header>
         <div className="welcome">
           <small>YOUR LOYALTY WALLET</small>
@@ -507,7 +508,7 @@ export default function Wallet() {
         <a className="all-cafes" href="/c/home">
           <ChevronLeft size={18} /> All cards
         </a>
-        <Roles />
+        <div className="flex items-center gap-2"><PageHelp page={tab}/><Roles /></div>
       </header>
       <div className="between welcome">
         <div>

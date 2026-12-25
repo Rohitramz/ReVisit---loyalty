@@ -1,6 +1,8 @@
 "use client";
+import {PageHelp} from "@/components/PageHelp";
 import { useEffect, useState, useRef } from "react";
 import {
+  Search,
   Plus,
   Minus,
   ScanLine,
@@ -114,6 +116,9 @@ function Scan({ accept }: { accept: (s: string) => void }) {
 }
 export default function Staff() {
   const { c, load, error, say } = useCards();
+  const [customerQuery, searchCustomers] = useState("");
+  const [menuQuery, searchMenu] = useState("");
+  const [picking, setPicking] = useState(false);
   const [members, set] = useState<Member[]>([]),
     [qty, change] = useState<Record<string, number>>({}),
     [category, filter] = useState("All"),
@@ -137,6 +142,14 @@ export default function Staff() {
   }, []);
   if (!c) return <Waiting error={error} label="Staff portal" />;
   const card = c;
+  const term = customerQuery.trim().toLowerCase().replace(/[ -]/g, "");
+  const matches = members.filter(m =>
+    [m.user.name, m.user.phoneNumber, numberFor(m.id)].some(value =>
+      value.toLowerCase().replace(/[ -]/g, "").includes(term)));
+  const visibleItems = c.menu.filter(item =>
+    (category === "All" || category === item.category) &&
+    (item.name + " " + (item.category || "")).toLowerCase().includes(menuQuery.trim().toLowerCase()));
+
   const lines = c.menu
     .filter((i) => qty[i.id])
     .map((i) => ({ ...i, qty: qty[i.id] }));
@@ -157,6 +170,11 @@ export default function Staff() {
   }
   async function choose(m: Member) {
     if (busy) return;
+    setPicking(false);
+    searchCustomers("");
+    searchMenu("");
+    filter("All");
+    if (m.id === card.member) { show(""); return; }
     wait(true);
     show("");
     notify("");
@@ -242,7 +260,7 @@ export default function Staff() {
         <a href="/">
           Re<span>Visit</span>
         </a>
-        <Roles />
+        <div className="flex items-center gap-2"><PageHelp page="Staff"/><Roles /></div>
       </header>
       <div className="between welcome">
         <div>
@@ -272,20 +290,32 @@ export default function Staff() {
                 Scan card
               </button>
             </div>
-            <select
-              aria-label="Customer"
-              disabled={busy}
-              value={c.member}
-              onChange={(e) =>
-                choose(members.find((m) => m.id === e.target.value)!)
-              }
-            >
-              {members.map((m) => (
-                <option value={m.id} key={m.id}>
-                  {m.user.name} · {numberFor(m.id)}
-                </option>
-              ))}
-            </select>
+            <div onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setPicking(false);
+            }} onKeyDown={event => {
+              if (event.key === "Escape") setPicking(false);
+            }}>
+              <label className="rv-search">
+                <Search size={18}/>
+                <input type="search" aria-label="Find customer" autoComplete="off"
+                  placeholder="Name, phone or card number" disabled={busy}
+                  value={customerQuery} onFocus={() => setPicking(true)}
+                  onClick={() => setPicking(true)}
+                  onChange={event => { searchCustomers(event.target.value); setPicking(true); }}
+                  onKeyDown={event => {
+                    if (event.key === "Enter" && matches.length === 1) void choose(matches[0]);
+                  }}/>
+              </label>
+              {picking && <div className="rv-hits">
+                {matches.map(m => <button type="button" key={m.id} disabled={busy}
+                  onMouseDown={event => event.preventDefault()} onClick={() => void choose(m)}>
+                  <b>{m.user.name}</b><span>•••• {m.user.phoneNumber.slice(-4)} · {numberFor(m.id)}</span>
+                </button>)}
+                {!matches.length && <p className="p-3" role="status">No match. Check the number or scan the card.</p>}
+              </div>}
+            </div>
+            {term && <p role="status">Select a customer or clear the search to continue.</p>}
+            <b>{c.customer} · {numberFor(c.member)}</b>
             <p>
               {c.tier.name} · {c.points} pts · {c.stamps}{" "}
               {c.stamps === 1 ? "stamp" : "stamps"} · {c.tickets.length} active
@@ -299,6 +329,11 @@ export default function Staff() {
           <section className="panel">
             <h3>What did they have?</h3>
             <p>Tap again to add another.</p>
+            <label className="rv-search">
+              <Search size={18}/>
+              <input type="search" aria-label="Search menu" placeholder="Search items or categories"
+                value={menuQuery} onChange={event => {searchMenu(event.target.value); filter("All");}}/>
+            </label>
             <div className="pills">
               {["All", ...new Set(c.menu.map((x) => x.category))].map((x) => (
                 <button
@@ -310,10 +345,9 @@ export default function Staff() {
                 </button>
               ))}
             </div>
+            {!visibleItems.length && <p role="status">No items found. <button className="soft" onClick={() => {searchMenu("");filter("All");}}>Clear filters</button></p>}
             <div className="products">
-              {c.menu
-                .filter((x) => category === "All" || category === x.category)
-                .map((x) => {
+              {visibleItems.map((x) => {
                   const Icon = /coffee|tea|drinks/i.test(x.category || "")
                     ? Coffee
                     : /pastry|bakery/i.test(x.category || "")
@@ -380,7 +414,7 @@ export default function Staff() {
             </select>
             <button
               className="soft wide"
-              disabled={!reward || busy}
+              disabled={!reward || busy || !!term}
               onClick={redeem}
             >
               Redeem reward
@@ -478,7 +512,7 @@ export default function Staff() {
               className="solid"
               disabled={
                 busy ||
-                bill.net <= 0 ||
+                !!term || bill.net <= 0 ||
                 bill.gross < bill.minimum ||
                 (!!voucher && !selected)
               }

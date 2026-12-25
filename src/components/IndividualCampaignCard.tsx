@@ -16,10 +16,10 @@ export type IndividualCampaignContext = {
 }
 
 const GOALS = [
-  { id: "winback", label: "Win-back / nudge", desc: "They’ve been quiet — bring them back" },
-  { id: "vip", label: "Thank VIP", desc: "High value or Champions — appreciation" },
+  { id: "winback", label: "Win-back / nudge", desc: "They’ve been quiet. bring them back" },
+  { id: "vip", label: "Thank VIP", desc: "High value or Champions. appreciation" },
   { id: "tier", label: "Tier progress", desc: "Points to next tier (if applicable)" },
-  { id: "activate", label: "First visit", desc: "No paid visit yet — activation" },
+  { id: "activate", label: "First visit", desc: "No paid visit yet. activation" },
   { id: "custom", label: "Custom", desc: "Write your own" },
 ] as const
 
@@ -30,28 +30,28 @@ export function buildIndividualCampaignDraft(goal: string, ctx: IndividualCampai
   const life = ctx.lifetimePoints.toLocaleString()
 
   if (goal === "activate") {
-    return `Hi ${first} — welcome to [Restaurant]! Complete your first visit this week and enjoy [welcome offer]. We’d love to meet you. (Mock — not sent.)`
+    return `Hi ${first}. welcome to [Restaurant]! Complete your first visit this week and enjoy [welcome offer]. We’d love to meet you. (Mock. not sent.)`
   }
 
   if (ctx.recencyDays === null) {
-    return `Hi ${first} — thanks for joining [Restaurant]. We’d love to host your first visit — show this for [welcome offer]. You’re on ${tier} with ${pts} pts ready to use. (Mock — not sent.)`
+    return `Hi ${first}. thanks for joining [Restaurant]. We’d love to host your first visit. show this for [welcome offer]. You’re on ${tier} with ${pts} pts ready to use. (Mock. not sent.)`
   }
   if (goal === "winback") {
-    return `Hi ${first}, we miss you at [Restaurant]. Come back within 7 days and redeem [win-back offer]. Your ${tier} perks are still here — ${pts} pts on your balance. (Mock — not sent.)`
+    return `Hi ${first}, we miss you at [Restaurant]. Come back within 7 days and redeem [win-back offer]. Your ${tier} perks are still here. ${pts} pts on your balance. (Mock. not sent.)`
   }
   if (goal === "vip") {
-    return `Hi ${first} — you’re one of our best guests (${life} lifetime pts, ${tier}). Thank you! On your next visit, enjoy [VIP perk]. (Mock — not sent.)`
+    return `Hi ${first}. you’re one of our best guests (${life} lifetime pts, ${tier}). Thank you! On your next visit, enjoy [VIP perk]. (Mock. not sent.)`
   }
   if (goal === "tier" && ctx.nextTier && ctx.pointsToNextTier > 0) {
-    return `Hi ${first}! You’re ${ctx.pointsToNextTier.toLocaleString()} pts away from ${ctx.nextTier.name}. Visit soon and you’ll unlock [tier benefit]. Current balance: ${pts} pts. (Mock — not sent.)`
+    return `Hi ${first}! You’re ${ctx.pointsToNextTier.toLocaleString()} pts away from ${ctx.nextTier.name}. Visit soon and you’ll unlock [tier benefit]. Current balance: ${pts} pts. (Mock. not sent.)`
   }
   if (goal === "custom") {
-    return `Hi ${first} — [your message]. They’re on ${tier} with ${pts} pts · last visit ${ctx.recencyDays ?? "—"}d ago · ${ctx.visitsLast30Days} visits (30d). (Mock — not sent.)`
+    return `Hi ${first}. [your message]. They’re on ${tier} with ${pts} pts · last visit ${ctx.recencyDays ?? "-"}d ago · ${ctx.visitsLast30Days} visits (30d). (Mock. not sent.)`
   }
   if (ctx.nextTier && ctx.pointsToNextTier > 0) {
-    return `Hi ${first}! You’re ${ctx.pointsToNextTier.toLocaleString()} pts from ${ctx.nextTier.name}. Drop by this week — [nudge offer]. Balance ${pts} pts. (Mock — not sent.)`
+    return `Hi ${first}! You’re ${ctx.pointsToNextTier.toLocaleString()} pts from ${ctx.nextTier.name}. Drop by this week. [nudge offer]. Balance ${pts} pts. (Mock. not sent.)`
   }
-  return `Hi ${first} — we’d love to see you at [Restaurant] again. You have ${pts} pts as ${tier}. [Offer idea]. (Mock — not sent.)`
+  return `Hi ${first}. we’d love to see you at [Restaurant] again. You have ${pts} pts as ${tier}. [Offer idea]. (Mock. not sent.)`
 }
 
 type Props = {
@@ -79,7 +79,7 @@ export function IndividualCampaignCard({ context }: Props) {
   }, [goal, context])
 
   const personalizedPreview = useMemo(
-    () => buildIndividualCampaignDraft(goal, context).replace("(Mock — not sent.)", ""),
+    () => buildIndividualCampaignDraft(goal, context).replace("(Mock. not sent.)", ""),
     [goal, context]
   )
 
@@ -87,7 +87,7 @@ export function IndividualCampaignCard({ context }: Props) {
     <div id="individual-campaign" className="bg-white rounded-3xl border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.03)] overflow-hidden scroll-mt-24">
       <div className="bg-amber-50 border-b border-amber-100 px-6 py-3 flex items-center gap-3">
         <Megaphone className="w-4 h-4 text-amber-900 shrink-0" />
-        <p className="text-xs font-black text-amber-900 uppercase tracking-wider">Mock 1:1 campaign — no messages are sent</p>
+        <p className="text-xs font-black text-amber-900 uppercase tracking-wider">Mock 1:1 campaign. no messages are sent</p>
       </div>
       <div className="p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -99,7 +99,7 @@ export function IndividualCampaignCard({ context }: Props) {
           </div>
           <div className="flex flex-wrap gap-2 text-[11px] font-bold text-gray-600">
             <span className="px-2.5 py-1 rounded-lg bg-gray-100 border border-gray-200">
-              Last visit: {context.recencyDays == null ? "—" : `${context.recencyDays}d`}
+              Last visit: {context.recencyDays == null ? "-" : `${context.recencyDays}d`}
             </span>
             <span className="px-2.5 py-1 rounded-lg bg-gray-100 border border-gray-200">Visits (30d): {context.visitsLast30Days}</span>
             {context.nextTier && context.pointsToNextTier > 0 ? (

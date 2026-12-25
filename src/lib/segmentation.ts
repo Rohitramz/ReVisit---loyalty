@@ -5,7 +5,7 @@
  * Then we rank every customer *within the restaurant's own population* using percentiles
  * and collapse R/F/M into a single 0-100 Health Score.
  *
- * Segment labels are derived from Health Score bands — no hardcoded bill or visit thresholds.
+ * Segment labels are derived from Health Score bands. no hardcoded bill or visit thresholds.
  */
 
 // ---------------------------------------------------------------------------
@@ -64,7 +64,7 @@ export function computeRawMetrics(
   earnTransactions: Array<{ billAmount: number; createdAt: Date }>
 ): CustomerRawMetrics {
   // For “historical snapshots” we must ignore transactions that happened after
-  // the snapshot time — otherwise recency becomes negative and percentiles drift.
+  // the snapshot time. otherwise recency becomes negative and percentiles drift.
   const txs = [...earnTransactions]
     .filter((t) => t.createdAt.getTime() <= now.getTime())
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())

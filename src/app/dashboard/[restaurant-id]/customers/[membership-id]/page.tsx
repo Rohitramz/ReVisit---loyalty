@@ -1,5 +1,6 @@
 "use client"
 
+import {PageHelp} from "@/components/PageHelp";
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { ReVisitLogo } from "@/components/ReVisitLogo"
@@ -136,7 +137,7 @@ export default function CustomerProfilePage() {
 
   const quickInsight =
     segmentName === "Champions"
-      ? { title: "Top guest — protect the habit", body: "This customer scores in your top tier. Recognition, perks, and personal touches keep them coming back.", pill: "VIP perk" }
+      ? { title: "Top guest. protect the habit", body: "This customer scores in your top tier. Recognition, perks, and personal touches keep them coming back.", pill: "VIP perk" }
       : segmentName === "Loyal"
         ? { title: "Solid repeat guest", body: "Steady engagement. Celebrate milestones, offer light upsells, and maintain the rhythm.", pill: "Habit reinforcement" }
         : segmentName === "Promising"
@@ -194,7 +195,7 @@ export default function CustomerProfilePage() {
       <main className="flex-1 flex flex-col h-screen overflow-hidden">
         <header className="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-8 shrink-0">
           <div>
-            <h2 className="text-2xl font-black tracking-tight">{c.name}</h2>
+            <h2 className="text-2xl font-black tracking-tight">{c.name} <PageHelp page="profile"/></h2>
             <div className="flex items-center gap-2 mt-1 text-sm text-gray-500 font-medium">
               <Phone className="w-4 h-4 text-primary-500" />
               {c.phone}
@@ -209,7 +210,7 @@ export default function CustomerProfilePage() {
               <Activity className={`w-4 h-4 ${healthScoreColor(healthScore)}`} />
               <div className="text-center">
                 <p className={`text-lg font-black tabular-nums leading-none ${healthScoreColor(healthScore)}`}>
-                  {healthScore !== null ? healthScore : "—"}
+                  {healthScore !== null ? healthScore : "-"}
                 </p>
                 <p className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mt-0.5">Health</p>
               </div>
@@ -270,7 +271,7 @@ export default function CustomerProfilePage() {
                 <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">Health Score breakdown</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div className={`rounded-xl p-4 border ${healthScoreBg(healthScore)} text-center`}>
-                    <p className={`text-3xl font-black tabular-nums ${healthScoreColor(healthScore)}`}>{healthScore ?? "—"}</p>
+                    <p className={`text-3xl font-black tabular-nums ${healthScoreColor(healthScore)}`}>{healthScore ?? "-"}</p>
                     <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mt-1">Overall</p>
                   </div>
                   <div className="rounded-xl p-4 border border-gray-200 bg-gray-50 text-center">
@@ -302,11 +303,11 @@ export default function CustomerProfilePage() {
             {/* KPI Strip */}
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               {[
-                { label: "Recency", value: recencyDays === null ? "—" : `${recencyDays}d`, hint: "Days since last paid visit." },
+                { label: "Recency", value: recencyDays === null ? "-" : `${recencyDays}d`, hint: "Days since last paid visit." },
                 { label: "Visits", value: totalVisits.toString(), hint: "Total paid visits recorded." },
                 { label: "Avg bill", value: `₹${Math.round(avgBill).toLocaleString()}`, hint: "Average bill across visits." },
                 { label: "Total spent", value: `₹${Math.round(totalSpent).toLocaleString()}`, hint: "Total bill amount across all visits." },
-                { label: "Avg rating", value: avgRating ? `${avgRating.toFixed(1)}/5` : "—", hint: "Average overall feedback rating." },
+                { label: "Avg rating", value: avgRating ? `${avgRating.toFixed(1)}/5` : "-", hint: "Average overall feedback rating." },
               ].map((kpi) => (
                 <div key={kpi.label} className="group relative bg-white p-5 rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50">
                   <div className="flex items-center justify-between">

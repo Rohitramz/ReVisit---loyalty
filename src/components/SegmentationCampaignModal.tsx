@@ -47,7 +47,7 @@ type Props = {
 }
 
 const CHANNELS = [
-  { id: "sms", label: "SMS", note: "Short, high open rates — watch character count." },
+  { id: "sms", label: "SMS", note: "Short, high open rates. watch character count." },
   { id: "whatsapp", label: "WhatsApp", note: "Rich text + links; align with your opt-in policy." },
   { id: "email", label: "Email", note: "Better for longer stories and receipts." },
 ] as const
@@ -74,7 +74,7 @@ const OBJECTIVES = [
   {
     id: "custom" as const,
     label: "Custom",
-    desc: "You define success — we only draft copy",
+    desc: "You define success. we only draft copy",
     kpi: "Track in your POS / CRM",
   },
 ] as const
@@ -107,15 +107,15 @@ export function buildSegmentCampaignDraft(
         : "SMS"
 
   if (goal === "winback") {
-    return `[${ch} — MOCK, NOT SENT]\n${extras.campaignName || "Campaign"}\nAudience: ${seg}\n\nHi {{first_name}}, we’ve missed you at [Restaurant]. ${offer}. ${when}. ${cta}\n\n— Team [Restaurant]`
+    return `[${ch}. MOCK, NOT SENT]\n${extras.campaignName || "Campaign"}\nAudience: ${seg}\n\nHi {{first_name}}, we’ve missed you at [Restaurant]. ${offer}. ${when}. ${cta}\n\n- Team [Restaurant]`
   }
   if (goal === "vip") {
-    return `[${ch} — MOCK, NOT SENT]\n${extras.campaignName || "Campaign"}\nAudience: ${seg}\n\nHi {{first_name}} — you’re one of our most valued guests. ${offer} as a thank-you. ${when}. ${cta}\n\n— [Restaurant]`
+    return `[${ch}. MOCK, NOT SENT]\n${extras.campaignName || "Campaign"}\nAudience: ${seg}\n\nHi {{first_name}}. you’re one of our most valued guests. ${offer} as a thank-you. ${when}. ${cta}\n\n- [Restaurant]`
   }
   if (goal === "nudge") {
-    return `[${ch} — MOCK, NOT SENT]\n${extras.campaignName || "Campaign"}\nAudience: ${seg}\n\nHi {{first_name}}, quick nudge from [Restaurant]: ${offer}. ${when}. ${cta}\n\nSee you soon!`
+    return `[${ch}. MOCK, NOT SENT]\n${extras.campaignName || "Campaign"}\nAudience: ${seg}\n\nHi {{first_name}}, quick nudge from [Restaurant]: ${offer}. ${when}. ${cta}\n\nSee you soon!`
   }
-  return `[${ch} — MOCK, NOT SENT]\n${extras.campaignName || "Campaign"}\nAudience: ${seg}\n\n[Your message]. Offer: ${offer}. ${when}. ${cta}\n\nTip: merge fields like {{first_name}}, {{tier}}, {{points}} when you connect a real sender.`
+  return `[${ch}. MOCK, NOT SENT]\n${extras.campaignName || "Campaign"}\nAudience: ${seg}\n\n[Your message]. Offer: ${offer}. ${when}. ${cta}\n\nTip: merge fields like {{first_name}}, {{tier}}, {{points}} when you connect a real sender.`
 }
 
 function interpolatePreview(template: string, c: CampaignModalCustomer): string {
@@ -196,14 +196,14 @@ export function SegmentationCampaignModal({
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-black text-amber-950 uppercase tracking-wider">Training preview only</p>
             <p className="text-sm text-amber-900/90 font-medium mt-0.5">
-              Pick a segment playbook on the left — the system fills targeting logic and a mock brief. Nothing is sent.
+              Pick a segment playbook on the left. the system fills targeting logic and a mock brief. Nothing is sent.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               disabled
-              title="AI-generated campaigns will connect to your provider — not available in this preview."
+              title="AI-generated campaigns will connect to your provider. not available in this preview."
               className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-black border border-violet-200 bg-violet-50 text-violet-800 opacity-60 cursor-not-allowed"
             >
               <Sparkles className="w-3.5 h-3.5" /> AI-generated campaign
@@ -253,7 +253,7 @@ export function SegmentationCampaignModal({
 
                 <div className="rounded-2xl border border-primary-100 bg-primary-50/40 p-4 sm:p-5 space-y-4">
                   <div className="flex items-center gap-2 text-xs font-black text-primary-900 uppercase tracking-wider">
-                    <BookOpen className="w-4 h-4" /> System playbook — how to market this segment
+                    <BookOpen className="w-4 h-4" /> System playbook. how to market this segment
                   </div>
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <div className="rounded-xl border border-white/80 bg-white/80 p-4 shadow-sm">
@@ -311,7 +311,7 @@ export function SegmentationCampaignModal({
                     <div>
                       <p className="text-[11px] font-black text-gray-500 uppercase tracking-wider">Compliance</p>
                       <p className="text-sm text-gray-700 font-medium mt-0.5 leading-snug">
-                        Consent, opt-out, and quiet hours apply in production — this is a planning UI only.
+                        Consent, opt-out, and quiet hours apply in production. this is a planning UI only.
                       </p>
                     </div>
                   </div>
@@ -453,7 +453,7 @@ export function SegmentationCampaignModal({
                   <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Send preview (sample rows)</p>
                   <div className="space-y-2">
                     {previewBlocks.length === 0 ? (
-                      <p className="text-sm text-gray-500 font-medium">No sample rows — widen filters to load customers.</p>
+                      <p className="text-sm text-gray-500 font-medium">No sample rows. widen filters to load customers.</p>
                     ) : (
                       previewBlocks.map((p) => (
                         <div key={p.id} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">

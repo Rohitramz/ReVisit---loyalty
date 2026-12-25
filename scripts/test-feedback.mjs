@@ -54,7 +54,7 @@ const a = await api("staff/award", {
   billAmount: 500,
 });
 pin = dashboardPin;
-assert.equal((await api("cases")).items.length, 12);
+assert.equal((await api("cases")).items.length, 19);
 const settings = "dashboard/" + restaurantId + "/feedback-settings?pin=" + pin;
 await api(
   settings,

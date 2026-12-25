@@ -177,7 +177,7 @@ export async function GET(req: Request) {
               membershipId: membership.id,
               restaurantId: restaurant.id,
               kind: "SYSTEM",
-              title: `Expiring soon — ${expiringPoints} points`,
+              title: `Expiring soon. ${expiringPoints} points`,
               body: `You have ${expiringPoints} points that will expire by ${new Date(expiringDate).toLocaleDateString()}. Redeem a reward so you don’t lose them.`,
               ctaLabel: "Redeem rewards",
               ctaHref: `/c/${restaurant.id}`,
