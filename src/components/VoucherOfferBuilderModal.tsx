@@ -237,7 +237,7 @@ export function VoucherOfferBuilderModal({ open, onClose, restaurantId, mode, in
     { id: "FLAT_OFF", label: "Flat ₹ off", sub: "Fixed rupee discount", icon: <IndianRupee className="w-5 h-5" /> },
     { id: "FREE_ITEM", label: "Free item", sub: "Complimentary dish or drink", icon: <Gift className="w-5 h-5" /> },
     { id: "BONUS_POINTS", label: "Bonus points", sub: "Credit points at checkout", icon: <Coins className="w-5 h-5" /> },
-    { id: "DOUBLE_POINTS", label: "Double points", sub: "2× earn — staff reminder", icon: <Zap className="w-5 h-5" /> },
+    { id: "DOUBLE_POINTS", label: "Double points", sub: "2× earn. staff reminder", icon: <Zap className="w-5 h-5" /> },
   ]
 
   if (!open) return null

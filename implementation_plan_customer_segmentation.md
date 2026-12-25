@@ -13,14 +13,14 @@ This document is the **approved-scope blueprint** for making **Customer Segmenta
 
 ---
 
-## Part A — Segmentation tab (nine improvements)
+## Part A - Segmentation tab (nine improvements)
 
-### A1) Reframe page hierarchy — story → explore → act
+### A1) Reframe page hierarchy - story → explore → act
 
 **What to build**
 
 - **Insight strip** (top of tab, above filters): three compact cards:
-  - **Visit health:** counts Healthy / At Risk / Churned (with % of listed or total members — define in API).
+  - **Visit health:** counts Healthy / At Risk / Churned (with % of listed or total members - define in API).
   - **Largest segment:** name + count + % of base.
   - **High-value at risk:** count of customers matching `status === "At Risk"` AND `lifetimePoints ≥ threshold` (reuse dashboard “high value” threshold or make configurable later).
 
@@ -43,7 +43,7 @@ This document is the **approved-scope blueprint** for making **Customer Segmenta
 
 **What to build**
 
-- **Token styles** per RFM segment name (Champions, Loyal, Newly Active, At Risk, Churned, Promising — match actual names from backend):
+- **Token styles** per RFM segment name (Champions, Loyal, Newly Active, At Risk, Churned, Promising - match actual names from backend):
   - Distinct **border + soft background + icon** (lucide: e.g. Trophy, Heart, Sparkles, AlertTriangle, UserX).
 - Do **not** use one purple pill for all.
 
@@ -85,7 +85,7 @@ This document is the **approved-scope blueprint** for making **Customer Segmenta
 
 **Implementation notes**
 
-- Derive from `Transaction` where `type === "EARN"` (or last activity) — align with existing “status” logic.
+- Derive from `Transaction` where `type === "EARN"` (or last activity) - align with existing “status” logic.
 
 **Acceptance**
 
@@ -97,7 +97,7 @@ This document is the **approved-scope blueprint** for making **Customer Segmenta
 
 **What to build**
 
-- Chips show **name · count · %** (percentage of `totalMembers` or of filtered universe — pick one and document).
+- Chips show **name · count · %** (percentage of `totalMembers` or of filtered universe - pick one and document).
 - **High value** chip: different visual (outline, not filled purple) + tooltip “Lifetime points ≥ N”.
 - Clicking chip toggles filter (existing behavior) + **updates URL query** (optional nice-to-have: `?segment=At Risk`).
 
@@ -148,14 +148,14 @@ This document is the **approved-scope blueprint** for making **Customer Segmenta
 
 ---
 
-### A9) Owner outcomes — row actions
+### A9) Owner outcomes - row actions
 
 **What to build**
 
 - Explicit **View profile** button/link (in addition to clickable name).
 - **Export CSV** button:
   - Label should reflect filters: e.g. “Export CSV (12 customers)” when filtered.
-  - If export API ignores filters today, either extend export endpoint with `segment`, `status`, `query` params **or** show honest copy “Exports full list” until backend supports filter — **prefer extending export**.
+  - If export API ignores filters today, either extend export endpoint with `segment`, `status`, `query` params **or** show honest copy “Exports full list” until backend supports filter - **prefer extending export**.
 
 **Acceptance**
 
@@ -163,11 +163,11 @@ This document is the **approved-scope blueprint** for making **Customer Segmenta
 
 ---
 
-## Part B — Customer detail page (click name / View profile)
+## Part B - Customer detail page (click name / View profile)
 
 **Route:** `/dashboard/[restaurant-id]/customers/[membership-id]` (existing).
 
-### B1) Information architecture — sections
+### B1) Information architecture - sections
 
 1. **Header card**
    - Name, phone, member since (if available), **Visit health** badge, **Value segment** badge, **Tier** badge.
@@ -201,9 +201,9 @@ This document is the **approved-scope blueprint** for making **Customer Segmenta
 
 ---
 
-## Part C — Mock campaigns (MVP: preview only)
+## Part C - Mock campaigns (MVP: preview only)
 
-**Principle:** UI demonstrates **intent and copy**; **no messages are sent**. Show a persistent **“Mock preview — no messages sent”** banner.
+**Principle:** UI demonstrates **intent and copy**; **no messages are sent**. Show a persistent **“Mock preview - no messages sent”** banner.
 
 ### C1) Mock campaign: single customer (on profile page)
 
@@ -211,7 +211,7 @@ This document is the **approved-scope blueprint** for making **Customer Segmenta
 
 - Card **“Suggested outreach (mock)”** with:
   - **Goal** dropdown: Win-back / Thank VIP / Milestone nudge / Custom
-  - **Channel** chips (disabled or informational): SMS, WhatsApp, Push — “Coming later”
+  - **Channel** chips (disabled or informational): SMS, WhatsApp, Push - “Coming later”
   - **Message draft** textarea pre-filled from templates based on segment + health + last visit
   - **Offer hook** (optional): link to **duplicate voucher** deep link or “Create similar offer” shortcut to Offers tab (can be stub: toast “Open Offers tab to create”).
   - **Preview** panel: “Customer would see:” message bubble mockup
@@ -243,7 +243,7 @@ This document is the **approved-scope blueprint** for making **Customer Segmenta
 
 ---
 
-## Part D — Implementation order (recommended)
+## Part D - Implementation order (recommended)
 
 | Phase | Deliverable |
 |-------|-------------|
@@ -256,7 +256,7 @@ This document is the **approved-scope blueprint** for making **Customer Segmenta
 
 ---
 
-## Part E — Testing checklist
+## Part E - Testing checklist
 
 - Segmentation loads with summary cards matching table totals.
 - Filters + chips + search combine correctly.
@@ -267,12 +267,12 @@ This document is the **approved-scope blueprint** for making **Customer Segmenta
 
 ---
 
-## Part F — Out of scope (this plan)
+## Part F - Out of scope (this plan)
 
 - Real SMS/WhatsApp/push providers
 - Scheduled campaigns
 - A/B testing
-- Legal/compliance (opt-in) — only document as future requirement
+- Legal/compliance (opt-in) - only document as future requirement
 
 ---
 

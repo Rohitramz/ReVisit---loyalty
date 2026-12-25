@@ -1,4 +1,4 @@
-# ReVisit (Loyalty MVP) — AI Agent Context Document
+# ReVisit (Loyalty MVP) - AI Agent Context Document
 
 *This document is designed to provide comprehensive context, rules, and scope for any future AI agent assisting with this codebase.*
 

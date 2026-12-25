@@ -189,53 +189,33 @@ export async function POST(req: Request) {
   const menuIds = Array.from({ length: 8 }, () =>
     randomBytes(14).toString("hex"),
   );
-  // Twelve historical responses on existing visits. Leave Asha's walkthrough untouched.
-  const responses = [
-    [1, 1, 5],
-    [2, 4, 3],
-    [3, 2, 4],
-    [4, 1, 4],
-    [5, 4, 2],
-    [6, 2, 4],
-    [7, 1, 5],
-    [8, 4, 3],
-    [9, 2, 5],
-    [10, 1, 5],
-    [11, 4, 2],
-    [15, 2, 4],
+  // Each pair describes the corresponding menu item, in menu order.
+  const comments = [
+    [["Crisp edges on the dosa.", "The dosa was cold in the middle."],
+     ["Loved the strong filter coffee.", "The filter coffee was a little watery."],
+     ["Smooth foam on the cappuccino.", "The cappuccino tasted burnt."],
+     ["The toast stayed crunchy.", "The toast was too dark."],
+     ["The grilled sandwich had a great crunch.", "The grilled sandwich needed more filling."],
+     ["Loved the almond pieces in the cookie.", "The cookie was too hard."],
+     ["The brownie had a soft centre.", "My brownie was dry."],
+     ["The tea was brewed just right.", "The tea was too sweet."]],
+    [["The miso soup was warming.", "The miso soup was too salty."],
+     ["The matcha latte had a nice finish.", "My matcha latte was too sweet."],
+     ["Loved the sharp yuzu soda.", "The yuzu soda tasted flat."],
+     ["The edamame was well seasoned.", "The edamame was overcooked."],
+     ["Loved the mushroom ramen broth.", "My ramen noodles were too soft."],
+     ["The teriyaki rice was well balanced.", "Too much sauce on my teriyaki rice."],
+     ["Crisp gyoza with a juicy filling.", "The gyoza arrived cold."],
+     ["The mochi had a lovely texture.", "The mochi was still frozen."]],
+    [["Great crust on the sourdough.", "My sourdough was hard to slice."],
+     ["Loved the flaky butter croissant.", "The croissant was a little stale."],
+     ["The pain au chocolat was still warm.", "Very little chocolate in the pastry."],
+     ["The iced coffee was strong and smooth.", "Too much ice in my coffee."],
+     ["The cinnamon bun was soft inside.", "The cinnamon bun needed more spice."],
+     ["Lovely buttery shortbread.", "My shortbread was too crumbly."],
+     ["Great balance of tart and sweet.", "The lemon tart base was soggy."],
+     ["Loved the ginger in the chai.", "The chai was too milky."]],
   ];
-  for (const [index, dish, score] of responses) {
-    const profile = profiles[index];
-    const visit = profile.rows[index % 3 === 0 ? 0 : profile.rows.length - 1];
-    const enhanced = score <= 3;
-    const favoriteDishIds = enhanced ? [] : [menuIds[dish]];
-    visit.hasFeedback = true;
-    visit.favoriteDishIds = favoriteDishIds.join(",") || null;
-    visit.feedbackData = JSON.stringify({
-      ratings: {
-        food: score,
-        service: Math.max(1, score - 1),
-        ambience: Math.min(5, score + 1),
-        value: score,
-      },
-      overallRating: score,
-      favoriteDishIds,
-      feedbackMode: enhanced ? "ENHANCED" : "NORMAL",
-      issueDishIds: enhanced ? [menuIds[dish]] : [],
-      microIssues: {},
-    });
-    const bonus = enhanced ? 15 : 10;
-    profile.rows.push({
-      membershipId: profile.membership.id,
-      type: "BONUS",
-      pointsAwarded: bonus,
-      billAmount: 0,
-      description: "Feedback bonus",
-      createdAt: new Date(new Date(visit.createdAt!).getTime() + 60000),
-    });
-    profile.membership.pointsBalance += bonus;
-    profile.membership.lifetimePointsEarned += bonus;
-  }
   // One labelled example lets a 24-hour workspace display completed return windows.
   // All return counts are computed from the original visit dates.
   const sentAt = new Date(Date.now() - 26 * 86400000);
@@ -244,7 +224,7 @@ export async function POST(req: Request) {
   );
   const control = recipients.filter((_, i) => i % 5 === 0);
   const campaignId = randomBytes(14).toString("hex");
-  const title = "Sample · Afternoon coffee",
+  const title = "Afternoon coffee",
     body = "Join us for coffee this week.";
   const locations = brands.map((name, index) => {
     const rid = index ? randomBytes(14).toString("hex") : id;
@@ -304,21 +284,8 @@ export async function POST(req: Request) {
         : p.rows;
       rows.forEach((t, j) => {
         if (t.type !== "EARN") return;
-        const f = t.feedbackData ? JSON.parse(t.feedbackData) : null;
-        const first = f
-          ? ids.indexOf([...f.favoriteDishIds, ...f.issueDishIds][0])
-          : index === 1
-            ? 4
-            : index === 2
-              ? 1
-              : i === 0
-                ? 1
-                : (i + j) % 8;
-        const list = index
-          ? [first, (j + 5) % 8]
-          : i === 0
-            ? [1, 0, 5]
-            : [first, (first + 3) % 8];
+        const first = i === 0 ? (index === 1 ? 4 : 1) : (i + index) % items.length;
+        const list = i === 0 && !index ? [1, 0, 5] : [first, (first + 3) % items.length];
         const lines = list.map((x) => ({
           id: ids[x],
           name: items[x].name,
@@ -343,16 +310,34 @@ export async function POST(req: Request) {
             cycles: 0,
           }),
         });
-        if (f)
-          t.feedbackData = JSON.stringify({
-            ...f,
-            items: lines.map((l, k) => ({
-              id: l.id,
-              score: k ? 4 : f.overallRating,
-              issue: !k && f.overallRating < 4 ? "Taste" : "",
-              favorite: f.favoriteDishIds.includes(l.id),
-            })),
-          });
+        if (!i || j !== rows.length - 1) return;
+        const score = [5, 4, 3, 5, 4, 2, 5][(i + index) % 7];
+        const issue = score < 4;
+        const points = issue ? 15 : 10;
+        const submitted = new Date(new Date(t.createdAt!).getTime() + 60000);
+        const favoriteDishIds = issue ? [] : [ids[first]];
+        t.hasFeedback = true;
+        t.favoriteDishIds = favoriteDishIds.join(",") || null;
+        t.feedbackData = JSON.stringify({
+          submitted, points, favoriteDishIds,
+          comment: i <= 8
+            ? comments[index][first][issue ? 1 : 0]
+            : i <= 16
+              ? comments[index][first][issue ? 1 : 0] + " I also liked the " + lines[1].name.toLowerCase() + "."
+              : "I’d order the " + lines[1].name.toLowerCase() + " again. " + comments[index][first][issue ? 1 : 0],
+          overallRating: score,
+          ratings: { food: score, service: 4 + i % 2, ambience: 4, value: Math.min(5,score+1) },
+          feedbackMode: issue ? "ENHANCED" : "NORMAL",
+          issueDishIds: issue ? [ids[first]] : [],
+          microIssues: issue ? {food:["Taste"]} : {},
+          items: lines.map((line, k) => ({
+            id: line.id, score: k ? 4 : score,
+            issue: !k && issue ? "Taste" : "",
+            favorite: favoriteDishIds.includes(line.id),
+          })),
+        });
+        rows.push({membershipId:mid, type:"BONUS", pointsAwarded:points,
+          billAmount:0, description:"Feedback bonus", createdAt:submitted});
       });
       const points = rows.reduce((sum, t) => sum + t.pointsAwarded, 0);
       return {

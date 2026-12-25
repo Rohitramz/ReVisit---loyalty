@@ -1,4 +1,5 @@
 "use client";
+import { PageHelp } from "./PageHelp";
 import { useState, useEffect, useCallback } from "react";
 import type { report } from "@/lib/retention";
 import { Outreach } from "./Outreach";
@@ -9,7 +10,7 @@ type Post = (v: Record<string, unknown>) => Promise<void>;
 const rs = (v: number) =>
   "₹" + v.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const pct = (v: number, n: number) =>
-  n ? ((100 * v) / n).toFixed(1) + "%" : "—";
+  n ? ((100 * v) / n).toFixed(1) + "%" : "-";
 const stamp = (v: number) =>
   new Date(v).toLocaleString("en-IN", {
     month: "short",
@@ -101,6 +102,11 @@ export function Retention({
               menu: "Dish audiences",
             }[mode]
           }
+          <PageHelp section={mode === "messages"
+            ? "messaging"
+            : mode === "profile"
+              ? "retention-guest"
+              : mode === "economics" ? "loyalty-economics" : "dish-audiences"} />
         </h3>
         <button
           onClick={() => {
@@ -112,7 +118,7 @@ export function Retention({
         </button>
       </div>
       {mode === "messages" && (
-        <div className="mb-3">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           {["Compose", "Automations", "Performance"].map((t) => (
             <button
               key={t}
@@ -126,6 +132,8 @@ export function Retention({
               {t}
             </button>
           ))}
+          <PageHelp section={tab === "Compose" ? "campaign-compose"
+            : tab === "Automations" ? "campaign-automations" : "campaign-performance"} />
         </div>
       )}
       {msg && (
@@ -353,7 +361,7 @@ function Results({ d }: { d: Data }) {
                   "Modelled return",
                   outlay && x.gross && !x.missing
                     ? pct((x.gross * margin) / 100 - outlay, outlay)
-                    : "—",
+                    : "-",
                 ],
               ]}
             />
@@ -514,10 +522,10 @@ function Economics({ e, post }: { e: Data["economics"]; post: Post }) {
         <Stats
           rows={[
             ["Current rate replay", current],
-            ["Proposed replay", rate ? projected : "—"],
+            ["Proposed replay", rate ? projected : "-"],
             [
               "Estimated cost change",
-              rate ? exposure(projected - current) : "—",
+              rate ? exposure(projected - current) : "-",
             ],
             ["Existing balance exposure", exposure(e.balance)],
           ]}
@@ -672,14 +680,14 @@ function Profile({
         rows={[
           ["Recorded spend", rs(p.spend)],
           ["Visits", p.visits],
-          ["Average bill", p.visits ? rs(p.spend / p.visits) : "—"],
+          ["Average bill", p.visits ? rs(p.spend / p.visits) : "-"],
           [
             "Median gap",
             p.usual == null ? "Need 3 visits" : p.usual.toFixed(1) + " days",
           ],
-          ["Days since visit", p.since ?? "—"],
-          ["Top favourite", p.fav || "—"],
-          ["Satisfaction", p.avg ? p.avg.toFixed(1) + "/5" : "—"],
+          ["Days since visit", p.since ?? "-"],
+          ["Top favourite", p.fav || "-"],
+          ["Satisfaction", p.avg ? p.avg.toFixed(1) + "/5" : "-"],
           ["Campaigns redeemed", pct(p.used, p.sent)],
           ["Open reviews", p.open],
         ]}

@@ -1,4 +1,5 @@
 "use client";
+import { PageHelp } from "./PageHelp";
 import { Opening } from "./Opening";
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { cardData } from "@/lib/cardData";
@@ -189,6 +190,7 @@ export function StampEditor({ pin }: { pin: string }) {
     };
   return (
     <section className="rv-tool">
+      <div className="flex justify-end"><PageHelp section="stamp-cards" /></div>
       <details>
         <summary>Stamp cards · {c.rule?.name || "Set up a programme"}</summary>
         <p>

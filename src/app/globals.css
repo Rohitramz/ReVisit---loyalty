@@ -221,3 +221,47 @@ body:has(.club){background:radial-gradient(ellipse at 25% 0%,#ebe2ff,transparent
 .club .products button{padding:13px}
 @media(max-width:810px){.club.library-home{max-width:480px}.mobile-jumps{display:flex;gap:20px;color:#682dc1;font-weight:650;margin-top:12px}.club .products button{padding:11px}.club .products button span{margin-bottom:4px}}
 .club button.rv-caption{width:calc(100% - 12px);text-align:left}
+
+button.rv-help { display:inline-grid; place-items:center; vertical-align:middle; width:36px; height:36px; flex:none; border-radius:50%; border:1px solid #e7ddfc; background:#faf7ff; color:#6d28d9; cursor:pointer }
+button.rv-help:hover {background:#eee6ff}
+dialog.rv-guide {margin:auto; width:min(410px,92vw); border:none; padding:0; border-radius:24px; background:white; color:#161329; font-size:20px; box-shadow:0 22px 80px #1d084131}
+dialog.rv-guide::backdrop {background:#1306316b; backdrop-filter:blur(4px)}
+dialog.rv-guide p { font-size:16px; font-weight:400; line-height:1.6; color:#514a65; margin:14px 0 0; text-align:left}
+.rv-search {display:flex;align-items:center;gap:10px;background:#faf9ff;border:1px solid #e5dff3;border-radius:15px;padding:0 13px;margin:12px 0;color:#7249b6}
+.rv-search:focus-within {border-color:#8b5cf6;box-shadow:0 0 0 3px #ede9fe}
+.club label.rv-search input[type=search] {flex:1;min-width:0;background:transparent;border:0;padding:13px 0;margin:0;box-shadow:none;outline:none;color:#201733;font-size:16px}
+.rv-hits {max-height:225px;overflow-y:auto;border:1px solid #eee7fb;border-radius:16px;margin-bottom:12px}
+.rv-hits button {display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:12px;border-bottom:1px solid #f2eff7}
+.rv-hits button:hover,.rv-hits button:focus-visible {background:#f4eeff}
+.rv-hits span {font-size:13px;color:#655878}
+
+button.rv-help-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  padding: 0 11px;
+  border-radius: 18px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.club .brandbar .rv-help-page span, .rv-help-page span { color: inherit; white-space: nowrap; }
+button.rv-help-section {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0 0 0 4px;
+}
+.rv-help:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+@media (max-width: 420px) {
+  button.rv-help-page { padding-inline: 8px; gap: 4px; font-size: 11px; }
+  .club .brandbar { flex-wrap: wrap; row-gap: 6px; }
+  .club .brandbar > div { gap: 4px; }
+  .club .brandbar .switcher { padding-inline: 8px; font-size: 11px; }
+}

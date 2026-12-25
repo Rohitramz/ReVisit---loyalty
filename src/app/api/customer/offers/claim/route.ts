@@ -111,7 +111,7 @@ export async function POST(req: Request) {
       membershipId: membership.id,
       restaurantId,
       kind: "OFFER",
-      title: `Offer code ready — ${offer.name}`,
+      title: `Offer code ready. ${offer.name}`,
       body: `Show this code at checkout to use: “${offer.name}”. Staff will validate it during billing.`,
       ctaLabel: "Open wallet",
       ctaHref: `/c/${restaurantId}`,

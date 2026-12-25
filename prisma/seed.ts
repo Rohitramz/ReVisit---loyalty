@@ -180,9 +180,9 @@ async function main() {
     })
   }
 
-  console.log(`✅ Burger House created (ID: ${burgerHouse.id}) — milestone: every 10 visits → Free Fries`)
-  console.log(`✅ Spice & Silk created (ID: ${spiceAndSilk.id}) — milestone: every 5 visits → Free Dessert`)
-  console.log(`✅ The Daily Grind created (ID: ${dailyGrind.id}) — milestone: every 10 visits → Free Signature Coffee`)
+  console.log(`✅ Burger House created (ID: ${burgerHouse.id}) - milestone: every 10 visits → Free Fries`)
+  console.log(`✅ Spice & Silk created (ID: ${spiceAndSilk.id}) - milestone: every 5 visits → Free Dessert`)
+  console.log(`✅ The Daily Grind created (ID: ${dailyGrind.id}) - milestone: every 10 visits → Free Signature Coffee`)
 
   // ─── Seed Customers (12 realistic customers for Burger House) ──────────────
   console.log("Creating demo customers + visit history...")

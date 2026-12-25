@@ -22,7 +22,7 @@ const actions = [
   ],
   [
     "Customer wallet",
-    "Try a sample member, check the inbox and claim a reward.",
+    "Open a café card, check your inbox and claim a reward.",
     Wallet,
   ],
   [
@@ -154,7 +154,7 @@ export function Review() {
       {current && (
         <select
           className="rounded-xl px-3 py-2 text-sm bg-violet-50 text-violet-950"
-          aria-label="Sample member"
+          aria-label="Customer"
           value={current.user.id}
           onChange={(e) => enter(1, e.target.value)}
         >
@@ -168,7 +168,7 @@ export function Review() {
       <button
         className="rv-link"
         onClick={async () => {
-          const name = prompt("Choose a sample name (32 characters or fewer)");
+          const name = prompt("Choose a name (32 characters or fewer)");
           if (!name?.trim()) return;
           try {
             if (!data) await load("start");
@@ -186,7 +186,7 @@ export function Review() {
           className="rv-link"
           onClick={() => {
             if (
-              confirm("Reset all three sample restaurants and your activity?")
+              confirm("Reset all three cafés and your activity?")
             )
               enter(4, undefined, true);
           }}
@@ -201,11 +201,11 @@ export function Review() {
     return (
       <div className="fixed bottom-4 right-4 z-[999] role-dock text-sm text-gray-900">
         {open && (
-          <div className="mb-2 p-5 bg-white shadow-xl border border-violet-100 rounded-2xl w-72 max-w-[90vw]">
+          <div className="mb-2 max-h-[75dvh] overflow-auto p-5 bg-white shadow-xl border border-violet-100 rounded-2xl w-72 max-w-[90vw]">
             <a href="/" className="rv-link">
               ReVisit home ↗
             </a>
-            <p className="my-2 font-bold">{data?.name} · Sample</p>
+            <p className="my-2 font-bold">{data?.name}</p>
             {picker}
             {[
               "Owner dashboard",
@@ -234,14 +234,14 @@ export function Review() {
     <main className="min-h-screen texture-bg px-5 py-12 flex flex-col items-center justify-center text-gray-950">
       <ReVisitLogo size="lg" />
       <p className="mt-10 uppercase tracking-[.2em] text-xs font-black text-violet-700">
-        Interactive sample · 3 restaurants
+        Interactive sample
       </p>
       <h2 className="text-center text-4xl md:text-6xl font-black tracking-tight mt-4">
-        Three restaurants. One wallet.
+        20 customers. 3 cafés.
       </h2>
       <p className="text-center max-w-xl text-gray-600 my-5">
-        Explore a loyalty programme with 20 fictional customers. Every action
-        updates your own café for 24 hours.
+        Follow a visit from the counter to the customer’s wallet.<br />
+        Switch roles to see what the owner learns from their feedback.
       </p>
       <div className="grid gap-4 md:grid-cols-3 max-w-5xl w-full my-6">
         {actions.map(([label, desc, Icon], i) => (
@@ -259,10 +259,6 @@ export function Review() {
             <span className="block text-gray-600">{desc}</span>
           </button>
         ))}
-      </div>
-      <div className="text-sm text-gray-600 max-w-5xl w-full p-5 rounded-2xl bg-white/70 flex flex-wrap justify-between items-center gap-4">
-        <span>Start with Asha. Try her coffee card at Banyan.</span>
-        {picker}
       </div>
       <p role="status" className="text-violet-800 mt-4">
         {busy ? "Opening your café…" : error}

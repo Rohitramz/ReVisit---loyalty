@@ -17,9 +17,9 @@ export async function POST(request: Request) {
       transactionId,
       comment = "",
       ratings, // { food: 1-5, service: 1-5, ambience: 1-5, value: 1-5 }
-      items, // string[] — up to 3 dish IDs
+      items, // string[]. up to 3 dish IDs
       feedbackMode, // "NORMAL" | "ENHANCED"
-      legacy, // string[] — optional (ENHANCED only)
+      legacy, // string[]. optional (ENHANCED only)
       microIssues, // { food?: string[]; service?: string[]; ambience?: string[]; value?: string[] } (ENHANCED only)
     } = await request.json();
 

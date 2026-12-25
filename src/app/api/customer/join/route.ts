@@ -60,7 +60,7 @@ export async function POST(req: Request) {
       title: `Welcome to ${restaurant.name}`,
       body:
         bonus > 0
-          ? `You’ve unlocked a welcome bonus of +${bonus} points. Your rewards are now live — start earning on your next visit.`
+          ? `You’ve unlocked a welcome bonus of +${bonus} points. Your rewards are now live. start earning on your next visit.`
           : "Your loyalty wallet is ready. Start earning points on your next visit.",
       ctaLabel: "View wallet",
       ctaHref: `/c/${restaurantId}`,

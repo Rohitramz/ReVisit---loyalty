@@ -86,7 +86,7 @@ export async function GET(
     if (filtered.length === 0) {
       const empty = [
         ["Customer Name", "Phone", "Segment", "Health Score", "Score Bracket", "Lifetime Pts", "Balance", "Visits", "Last Visit", "Days Since", "Visits 90d", "Spend 90d"],
-        ["No rows match current filters — adjust filters and try again.", "", "", "", "", "", "", "", "", "", "", ""],
+        ["No rows match current filters. adjust filters and try again.", "", "", "", "", "", "", "", "", "", "", ""],
       ]
         .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
         .join("\n")
@@ -126,7 +126,7 @@ export async function GET(
         m.user.phoneNumber,
         m.createdAt.toISOString().split("T")[0],
         sc?.segment ?? "New",
-        sc?.healthScore != null ? String(sc.healthScore) : "—",
+        sc?.healthScore != null ? String(sc.healthScore) : "-",
         scoreBracketLabel(sc?.healthScore ?? null),
         String(m.lifetimePointsEarned),
         String(m.pointsBalance),

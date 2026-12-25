@@ -1,4 +1,4 @@
-# ReVisit — Next Features (Detailed Build List)
+# ReVisit - Next Features (Detailed Build List)
 
 This document lists the **next set of features to build** in ReVisit, explained in simple terms for someone new to the project.
 

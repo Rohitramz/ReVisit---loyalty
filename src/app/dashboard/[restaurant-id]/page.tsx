@@ -1,5 +1,6 @@
 "use client"
 
+import {PageHelp} from "@/components/PageHelp";
 import {Opening} from '@/components/Opening'
 import {StampEditor} from '@/components/Club'
 import {Retention} from "@/components/Retention"
@@ -161,7 +162,7 @@ const SEGMENT_GUIDE: { name: string; scoreRange: string; detail: string }[] = [
     name: "Champions",
     scoreRange: "80–100",
     detail:
-      "Top ~20% by Health Score. They visit recently, often, and spend well relative to your other guests. Protect them with perks and recognition — avoid discount blasts.",
+      "Top ~20% by Health Score. They visit recently, often, and spend well relative to your other guests. Protect them with perks and recognition. avoid discount blasts.",
   },
   {
     name: "Loyal",
@@ -179,7 +180,7 @@ const SEGMENT_GUIDE: { name: string; scoreRange: string; detail: string }[] = [
     name: "Needs Attention",
     scoreRange: "20–39",
     detail:
-      "Below-average engagement — visit recency, frequency, or spend has fallen vs peers. Time-bound win-back offers and light check-ins.",
+      "Below-average engagement. visit recency, frequency, or spend has fallen vs peers. Time-bound win-back offers and light check-ins.",
   },
   {
     name: "Dormant",
@@ -191,13 +192,13 @@ const SEGMENT_GUIDE: { name: string; scoreRange: string; detail: string }[] = [
     name: "New",
     scoreRange: "0–1 visits",
     detail:
-      "Joined the program or completed at most one visit. Activation cohort — explain value, remove friction, incentivize the first return.",
+      "Joined the program or completed at most one visit. Activation cohort. explain value, remove friction, incentivize the first return.",
   },
 ]
 
 function lastPaidVisitDisplay(days: number | null | undefined): { primary: string; sub?: string; className: string } {
   if (days == null) {
-    return { primary: "—", sub: "No paid visit yet", className: "text-gray-400" }
+    return { primary: "-", sub: "No paid visit yet", className: "text-gray-400" }
   }
   if (days < 20) {
     return { primary: `${days}d`, sub: "ago", className: "text-emerald-600" }
@@ -280,7 +281,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
   // Customer list UX
   const [customerQuery, setCustomerQuery] = useState("")
   const [segmentFilter, setSegmentFilter] = useState<string>("All")
-  // statusFilter removed — filtering is now segment-based via Health Score
+  // statusFilter removed. filtering is now segment-based via Health Score
   const [sortBy, setSortBy] = useState<"priority" | "points" | "lifetime" | "name">("priority")
   const [hoverTip, setHoverTip] = useState<HoverTipState>({ open: false })
   const [sessionPin, setSessionPin] = useState<string>("")
@@ -940,17 +941,15 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                      <Menu className="w-5 h-5" />
                    </button>
                <div>
-                   <h2 className="text-2xl font-black tracking-tight">Manager Dashboard</h2>
-                   <p className="text-sm text-gray-500 font-medium">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                   <h2 className="text-base md:text-2xl font-black tracking-tight">Owner dashboard</h2>
+                   <p className="hidden md:block text-sm text-gray-500 font-medium">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                </div>
                </div>
                <div className="flex items-center gap-4">
-                   <button onClick={handleLogout} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-red-500 hover:bg-red-50 border border-transparent hover:border-red-100 transition-colors">
-                       <LogOut className="w-4 h-4" /> Lock & Log Out
+                   <button aria-label="Lock and log out" onClick={handleLogout} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-red-500 hover:bg-red-50 border border-transparent hover:border-red-100 transition-colors">
+                       <LogOut className="w-4 h-4" /> <span className="hidden md:inline">Lock &amp; Log Out</span>
                    </button>
-                   <button className="w-10 h-10 rounded-full border border-gray-200 bg-gray-50 flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors shadow-sm">
-                       <Settings className="w-5 h-5" />
-                   </button>
+                   <PageHelp page={activeTab}/>
                </div>
            </header>
            
@@ -968,7 +967,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                    <div className="absolute top-[-20%] right-[-10%] w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
                                    <div className="flex justify-between items-start mb-4">
                                        <div>
-                                           <p className="text-primary-100 font-medium text-sm">Total Revenue (Proxy)</p>
+                                           <p className="text-primary-100 font-medium text-sm">Total Revenue (Proxy) <PageHelp section="revenue"/></p>
                                            <h3 className="text-4xl font-black mt-1">₹{dashboardData.revenueProxy?.thisMonthBills.toLocaleString()}</h3>
                                        </div>
                                        <div className="p-2 bg-white/20 rounded-xl backdrop-blur-sm">
@@ -993,7 +992,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                    <div className="absolute bottom-[-20%] left-[-10%] w-32 h-32 bg-primary-500/20 rounded-full blur-2xl"></div>
                                    <div className="flex justify-between items-start mb-4">
                                        <div>
-                                           <p className="text-gray-400 font-medium text-sm">Total Members</p>
+                                           <p className="text-gray-400 font-medium text-sm">Total Members <PageHelp section="members"/></p>
                                            <h3 className="text-4xl font-black mt-1">{dashboardData.summary.totalMembers.toLocaleString()}</h3>
                                        </div>
                                        <div className="p-2 bg-white/10 rounded-xl backdrop-blur-sm">
@@ -1023,20 +1022,20 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                     return (
                                       <div>
                                         <p className="text-gray-500 font-medium text-sm flex justify-between items-center">
-                                          Customer health (RFM)
+                                          Customer health (RFM) <PageHelp section="health"/>
                                           <Activity className="w-4 h-4 text-primary-500" />
                                         </p>
 
                                         <div className="mt-4 flex items-start justify-between gap-3">
                                           <div>
                                             <p className="text-[11px] font-black text-gray-400 uppercase tracking-wider">Avg Health Score</p>
-                                            <p className="text-3xl font-black text-gray-900 mt-1 tabular-nums">{ss?.avgHealthScore ?? "—"}<span className="text-sm font-bold text-gray-400">/100</span></p>
+                                            <p className="text-3xl font-black text-gray-900 mt-1 tabular-nums">{ss?.avgHealthScore ?? "-"}<span className="text-sm font-bold text-gray-400">/100</span></p>
                                           </div>
                                           <div className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border ${badge.border} ${badge.bg} ${badge.text}`}>
                                             <span className={`w-2.5 h-2.5 rounded-full ${badge.dot}`} />
                                             <div className="flex flex-col leading-tight">
                                               <span className="text-xs font-black">{badge.label}</span>
-                                              <span className="text-[11px] font-bold opacity-90">Δ Avg: {ht?.deltaAvg ?? "—"}</span>
+                                              <span className="text-[11px] font-bold opacity-90">Δ Avg: {ht?.deltaAvg ?? "-"}</span>
                                             </div>
                                           </div>
                                         </div>
@@ -1061,11 +1060,12 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
 
                            </div>
 
+                           <Cases pin={sessionPin} onViewAll={() => setActiveTab("feedback")}/>
                            {/* ACTION STRIP */}
                            <div className="bg-white rounded-3xl border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.03)] p-5">
                              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                                <div>
-                                 <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Next actions</p>
+                                 <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Next actions <PageHelp section="next-actions"/></p>
                                  <p className="text-sm font-bold text-gray-900 mt-1">Jump to the section you need right now.</p>
                                </div>
                                <div className="flex flex-wrap gap-2">
@@ -1083,32 +1083,32 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                <div className="bg-white p-5 rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
                                    <div className="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center text-orange-500"><Star className="w-6 h-6" /></div>
                                    <div>
-                                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Feedback coverage (90d)</p>
+                                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Feedback coverage (90d) <PageHelp section="coverage"/></p>
                                        <h4 className="text-xl font-black text-gray-900">
-                                         {feedbackAnalytics?.overall?.responseRate?.toFixed?.(1) ?? "—"}<span className="text-sm font-medium text-gray-400">%</span>
+                                         {feedbackAnalytics?.overall?.responseRate?.toFixed?.(1) ?? "-"}<span className="text-sm font-medium text-gray-400">%</span>
                                        </h4>
-                                       <p className="text-[11px] text-gray-500 font-bold mt-0.5">Enhanced share: {feedbackAnalytics?.overall?.enhancedShare?.toFixed?.(1) ?? "—"}%</p>
+                                       <p className="text-[11px] text-gray-500 font-bold mt-0.5">Enhanced share: {feedbackAnalytics?.overall?.enhancedShare?.toFixed?.(1) ?? "-"}%</p>
                                    </div>
                                </div>
                                <div className="bg-white p-5 rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
                                    <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-500"><TrendingUp className="w-6 h-6" /></div>
                                    <div>
-                                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Food score (90d)</p>
-                                       <h4 className="text-xl font-black text-gray-900">{feedbackAnalytics?.overall?.avgFood ?? "—"} <span className="text-sm font-medium text-gray-400">/ 5.0</span></h4>
-                                       <p className="text-[11px] text-gray-500 font-bold mt-0.5">Weakest: {feedbackAnalytics?.overall?.weakestDimension?.label ?? "—"}</p>
+                                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Food score (90d) <PageHelp section="food-score"/></p>
+                                       <h4 className="text-xl font-black text-gray-900">{feedbackAnalytics?.overall?.avgFood ?? "-"} <span className="text-sm font-medium text-gray-400">/ 5.0</span></h4>
+                                       <p className="text-[11px] text-gray-500 font-bold mt-0.5">Weakest: {feedbackAnalytics?.overall?.weakestDimension?.label ?? "-"}</p>
                                    </div>
                                </div>
                                <div className="bg-white p-5 rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
                                    <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-500"><Activity className="w-6 h-6" /></div>
                                    <div>
-                                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Avg Bill Size</p>
+                                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Avg Bill Size <PageHelp section="bill"/></p>
                                        <h4 className="text-xl font-black text-gray-900">₹{dashboardData.summary?.avgBillSize.toFixed(0)}</h4>
                                    </div>
                                </div>
                                <div className="bg-white p-5 rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
                                    <div className="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center text-purple-500"><Award className="w-6 h-6" /></div>
                                    <div>
-                                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Redemptions</p>
+                                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Redemptions <PageHelp section="redemptions"/></p>
                                        <h4 className="text-xl font-black text-gray-900">{dashboardData.summary?.totalRedemptions} <span className="text-sm font-medium text-gray-400">total</span></h4>
                                    </div>
                                </div>
@@ -1119,7 +1119,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                
                                {/* Customer Analytics (Inspiration: Large Area Chart) */}
                                <div className="lg:col-span-2 bg-white p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-gray-100">
-                                   <h3 className="text-lg font-bold mb-6 text-gray-900">Visit Analytics (Last 30 Days)</h3>
+                                   <h3 className="text-lg font-bold mb-6 text-gray-900">Visit Analytics (Last 30 Days) <PageHelp section="visits"/></h3>
                                    <div className="h-[300px] w-full">
                                        <ResponsiveContainer width="100%" height="100%">
                                            <AreaChart data={dashboardData.trends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -1150,7 +1150,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
 
                                {/* Tier Breakdown */}
                                <div className="bg-white p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-gray-100 flex flex-col">
-                                   <h3 className="text-lg font-bold mb-2 text-gray-900">Tier Distribution</h3>
+                                   <h3 className="text-lg font-bold mb-2 text-gray-900">Tier Distribution <PageHelp section="tier-mix"/></h3>
                                    <p className="text-sm text-gray-500 mb-6">Percentage of members per loyalty tier.</p>
                                    <div className="flex-1 min-h-[250px] relative">
                                        <ResponsiveContainer width="100%" height="100%">
@@ -1210,7 +1210,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 shadow-sm">
                         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                           <div>
-                            <h3 className="text-lg font-bold text-gray-900">Feedback rewards</h3>
+                            <h3 className="text-lg font-bold text-gray-900">Feedback rewards <PageHelp section="feedback-rewards"/></h3>
                             <p className="text-sm text-gray-500 mt-1">
                               Customers earn points when they submit feedback. Set the points awarded for each feedback type.
                             </p>
@@ -1286,7 +1286,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
                             <div className="min-w-[180px]">
-                              <p className="text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">Time window</p>
+                              <p className="text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">Time window <PageHelp section="time-window"/></p>
                               <select
                                 value={feedbackRangeDays}
                                 onChange={(e) => setFeedbackRangeDays(Number(e.target.value))}
@@ -1301,7 +1301,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                             </div>
 
                             <div className="min-w-[180px]">
-                              <p className="text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">Min mentions</p>
+                              <p className="text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">Min mentions <PageHelp section="mentions"/></p>
                               <input
                                 type="number"
                                 min={1}
@@ -1313,7 +1313,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                             </div>
 
                             <div className="min-w-[220px]">
-                              <p className="text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">Segment (optional)</p>
+                              <p className="text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">Segment (optional) <PageHelp section="segment-filter"/></p>
                               <select
                                 value={feedbackSegmentFilter}
                                 onChange={(e) => setFeedbackSegmentFilter(e.target.value)}
@@ -1401,35 +1401,35 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                           {/* KPI Row */}
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm min-h-[140px]">
-                              <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Avg Overall</p>
+                              <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Avg Overall <PageHelp section="overall"/></p>
                               <p className="text-3xl font-black text-gray-900 mt-2 tabular-nums">
-                                {feedbackAnalytics.overall?.avgOverall ?? "—"}
+                                {feedbackAnalytics.overall?.avgOverall ?? "-"}
                               </p>
                               <p className="text-sm text-gray-500 font-medium mt-1">
                                 Feedback rate:{" "}
-                                <span className="font-black text-gray-900">{feedbackAnalytics.overall?.responseRate?.toFixed(1) ?? "—"}%</span>
+                                <span className="font-black text-gray-900">{feedbackAnalytics.overall?.responseRate?.toFixed(1) ?? "-"}%</span>
                               </p>
                             </div>
 
                             <div className="bg-amber-50 rounded-2xl p-5 border border-amber-200/60 shadow-sm min-h-[140px]">
-                              <p className="text-xs font-black text-amber-900 uppercase tracking-wider">Lowest rating · recent visits</p>
+                              <p className="text-xs font-black text-amber-900 uppercase tracking-wider">Lowest rating · recent visits <PageHelp section="rating-low"/></p>
                               <p className="text-xl font-black text-amber-950 mt-2">
                                 {feedbackAnalytics.overall?.weakestDimension?.label ?? "No recent ratings"}
                               </p>
                               <p className="text-sm text-amber-950/80 font-medium mt-1">
                                 Avg:{" "}
                                 <span className="font-black text-amber-950">
-                                  {feedbackAnalytics.overall?.weakestDimension?.avg ?? "—"}
+                                  {feedbackAnalytics.overall?.weakestDimension?.avg ?? "-"}
                                 </span>{" "}
                                 / 5
                               </p>
                               <p className="text-xs text-amber-950/70 font-medium mt-1">
-                                Δ vs previous: {feedbackAnalytics.overall?.weakestDimensionDelta?.avgDelta ?? "—"}
+                                Δ vs previous: {feedbackAnalytics.overall?.weakestDimensionDelta?.avgDelta ?? "-"}
                               </p>
                             </div>
 
                             <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm min-h-[140px]">
-                              <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Dish count</p>
+                              <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Dish count <PageHelp section="dish-count"/></p>
                               <p className="text-3xl font-black text-gray-900 mt-2 tabular-nums">
                                 {feedbackAnalytics.dishes?.length ?? 0}
                               </p>
@@ -1444,7 +1444,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                             <div className="lg:col-span-2 bg-white p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-gray-100">
                               <div className="flex items-start justify-between gap-4 mb-4">
                                 <div>
-                                  <h3 className="text-lg font-bold text-gray-900">Overall rating trend</h3>
+                                  <h3 className="text-lg font-bold text-gray-900">Overall rating trend <PageHelp section="overall-trend"/></h3>
                                   <p className="text-sm text-gray-500 mt-1">Average overall rating across feedback submissions.</p>
                                 </div>
                               </div>
@@ -1462,7 +1462,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                     <CartesianGrid vertical={false} stroke="#f3f4f6" strokeDasharray="3 3" />
                                     <Tooltip
                                       contentStyle={{ borderRadius: "16px", border: "none", boxShadow: "0 10px 25px -5px rgb(0 0 0 / 0.1)" }}
-                                      formatter={(value: any) => [`${value ?? "—"}`, "Avg overall"]}
+                                      formatter={(value: any) => [`${value ?? "-"}`, "Avg overall"]}
                                       labelFormatter={(label: any) => `Snapshot: ${label}`}
                                     />
                                     <Area type="monotone" dot={{r:4}} name="Avg overall" dataKey="avgOverall" stroke="#10B981" strokeWidth={3} fillOpacity={1} fill="url(#dishTrendFill)" />
@@ -1472,7 +1472,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                             </div>
 
                             <div className="bg-white p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-gray-100 flex flex-col">
-                              <h3 className="text-lg font-bold text-gray-900 mb-3">Quick picks</h3>
+                              <h3 className="text-lg font-bold text-gray-900 mb-3">Quick picks <PageHelp section="quick-picks"/></h3>
 
                               <div className="space-y-6">
                                 {(() => {
@@ -1497,7 +1497,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                                 className="w-full text-left flex items-center justify-between gap-3 p-3 rounded-2xl bg-red-50/50 hover:bg-red-50 transition-colors"
                                               >
                                                 <span className="font-bold text-gray-900 text-sm">{d.name}</span>
-                                                <span className="text-xs font-black text-red-700">{d.foodAvgWhenMentioned ?? "—"}/5</span>
+                                                <span className="text-xs font-black text-red-700">{d.foodAvgWhenMentioned ?? "-"}/5</span>
                                               </button>
                                             ))}
                                           </div>
@@ -1521,7 +1521,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                                 className="w-full text-left flex items-center justify-between gap-3 p-3 rounded-2xl bg-emerald-50/60 hover:bg-emerald-50 transition-colors"
                                               >
                                                 <span className="font-bold text-gray-900 text-sm">{d.name}</span>
-                                                <span className="text-xs font-black text-emerald-700">{d.foodAvgWhenMentioned ?? "—"}/5</span>
+                                                <span className="text-xs font-black text-emerald-700">{d.foodAvgWhenMentioned ?? "-"}/5</span>
                                               </button>
                                             ))}
                                           </div>
@@ -1547,7 +1547,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                                   className="w-full text-left flex items-center justify-between gap-3 p-3 rounded-2xl bg-amber-50/60 hover:bg-amber-50 transition-colors"
                                                 >
                                                   <span className="font-bold text-gray-900 text-sm">{d.name}</span>
-                                                  <span className="text-xs font-black text-amber-700">{d.foodAvgWhenMentioned ?? "—"}/5</span>
+                                                  <span className="text-xs font-black text-amber-700">{d.foodAvgWhenMentioned ?? "-"}/5</span>
                                                 </button>
                                               ))}
                                             </div>
@@ -1565,7 +1565,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
                             <div className="flex items-start justify-between gap-4 mb-4">
                               <div>
-                                <h3 className="text-lg font-bold text-gray-900">Dish insights</h3>
+                                <h3 className="text-lg font-bold text-gray-900">Dish insights <PageHelp section="dish-insights"/></h3>
                                 <p className="text-sm text-gray-500 mt-1">Click a dish to see why it was flagged and how it changes over time.</p>
                               </div>
                             </div>
@@ -1603,7 +1603,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                       <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
                                           <p className="font-black text-gray-900 truncate">{d.name}</p>
-                                          <p className="text-xs text-gray-500 font-bold mt-0.5 truncate">{d.category ?? "—"}</p>
+                                          <p className="text-xs text-gray-500 font-bold mt-0.5 truncate">{d.category ?? "-"}</p>
                                         </div>
                                         <span className={`shrink-0 inline-flex items-center px-3 py-1 rounded-full border text-xs font-black ${pill}`}>
                                           {status}
@@ -1613,21 +1613,21 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                       <div className="mt-3 grid grid-cols-3 gap-2">
                                         <div className="bg-gray-50 border border-gray-100 rounded-xl p-2">
                                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Mentions</p>
-                                          <p className="text-sm font-black text-gray-900 tabular-nums">{d.mentions ?? "—"}</p>
+                                          <p className="text-sm font-black text-gray-900 tabular-nums">{d.mentions ?? "-"}</p>
                                         </div>
                                         <div className="bg-gray-50 border border-gray-100 rounded-xl p-2">
                                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Avg Food</p>
-                                          <p className="text-sm font-black text-gray-900 tabular-nums">{d.foodAvgWhenMentioned ?? "—"}</p>
+                                          <p className="text-sm font-black text-gray-900 tabular-nums">{d.foodAvgWhenMentioned ?? "-"}</p>
                                         </div>
                                         <div className="bg-gray-50 border border-gray-100 rounded-xl p-2">
                                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Δ Food</p>
                                           <p className="text-sm font-black text-gray-900 tabular-nums">
-                                            {d.foodDeltaWhenMentioned == null ? "—" : `${d.foodDeltaWhenMentioned > 0 ? "+" : ""}${d.foodDeltaWhenMentioned}`}
+                                            {d.foodDeltaWhenMentioned == null ? "-" : `${d.foodDeltaWhenMentioned > 0 ? "+" : ""}${d.foodDeltaWhenMentioned}`}
                                           </p>
                                         </div>
                                       </div>
 
-                                      <p className="mt-3 text-xs text-gray-700 font-bold line-clamp-2">{d.statusReason ?? "—"}</p>
+                                      <p className="mt-3 text-xs text-gray-700 font-bold line-clamp-2">{d.statusReason ?? "-"}</p>
                                     </button>
                                   )
                                 })
@@ -1689,7 +1689,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                             />
                                             <div>
                                               <p className="font-bold text-gray-900">{d.name}</p>
-                                              <p className="text-xs text-gray-500 mt-0.5">{d.category ?? "—"}</p>
+                                              <p className="text-xs text-gray-500 mt-0.5">{d.category ?? "-"}</p>
                                             </div>
                                           </button>
                                         </td>
@@ -1699,14 +1699,14 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                           </span>
                                         </td>
                                         <td className="px-4 py-3 text-right font-black text-gray-900">{d.mentions}</td>
-                                        <td className="px-4 py-3 text-right font-black text-gray-900">{d.foodAvgWhenMentioned ?? "—"}</td>
+                                        <td className="px-4 py-3 text-right font-black text-gray-900">{d.foodAvgWhenMentioned ?? "-"}</td>
                                         <td className="px-4 py-3 text-right">
                                           <span className="text-xs font-bold text-gray-900">
-                                            <span className="line-clamp-2 inline-block max-w-[240px]">{d.statusReason ?? "—"}</span>
+                                            <span className="line-clamp-2 inline-block max-w-[240px]">{d.statusReason ?? "-"}</span>
                                           </span>
                                         </td>
                                         <td className="px-4 py-3 text-right font-black text-gray-900">
-                                          {d.foodDeltaWhenMentioned == null ? "—" : `${d.foodDeltaWhenMentioned > 0 ? "+" : ""}${d.foodDeltaWhenMentioned}`}
+                                          {d.foodDeltaWhenMentioned == null ? "-" : `${d.foodDeltaWhenMentioned > 0 ? "+" : ""}${d.foodDeltaWhenMentioned}`}
                                         </td>
                                       </tr>
                                     )
@@ -1740,7 +1740,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                   <div>
                                     <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Dish</p>
                                     <h3 className="text-2xl font-black text-gray-900 mt-1">{dishDetail.name}</h3>
-                                    <p className="text-sm text-gray-500 mt-1">{dishDetail.category ?? "—"}</p>
+                                    <p className="text-sm text-gray-500 mt-1">{dishDetail.category ?? "-"}</p>
                                   </div>
                                   <button
                                     type="button"
@@ -1761,7 +1761,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                       <p className="text-xs text-gray-500 mt-2">
                                         Food avg:{" "}
                                         <span className="font-black text-gray-900">
-                                          {dishDetail.foodAvgWhenMentioned == null ? "—" : `${dishDetail.foodAvgWhenMentioned}/5`}
+                                          {dishDetail.foodAvgWhenMentioned == null ? "-" : `${dishDetail.foodAvgWhenMentioned}/5`}
                                         </span>
                                       </p>
                                   </div>
@@ -1773,7 +1773,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                       <p className="text-xs font-black text-gray-500 uppercase tracking-wider">Trend Δ Food</p>
                                     <p className="text-sm font-black text-gray-900 mt-1">
                                         {dishDetail.foodDeltaWhenMentioned == null
-                                        ? "—"
+                                        ? "-"
                                           : `${dishDetail.foodDeltaWhenMentioned > 0 ? "+" : ""}${dishDetail.foodDeltaWhenMentioned}`}
                                     </p>
                                   </div>
@@ -1781,12 +1781,12 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
 
                                 <div className="mt-5 bg-white rounded-2xl border border-gray-100 p-4">
                                   <p className="text-xs font-black text-gray-500 uppercase tracking-wider">Why flagged</p>
-                                  <p className="text-sm font-bold text-gray-900 mt-1">{dishDetail.statusReason ?? "—"}</p>
+                                  <p className="text-sm font-bold text-gray-900 mt-1">{dishDetail.statusReason ?? "-"}</p>
                                 </div>
 
                                 <div className="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-6">
                                   <div>
-                                    <h4 className="text-sm font-black text-gray-900 mb-2">Rating distribution (when mentioned)</h4>
+                                    <h4 className="text-sm font-black text-gray-900 mb-2">Rating distribution (when mentioned) <PageHelp section="rating-dist"/></h4>
                                     <div className="flex items-end gap-2 h-[120px]">
                                       {(() => {
                                         const dist = dishDetail.ratingDistributionWhenMentioned ?? []
@@ -1811,23 +1811,23 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                   </div>
 
                                   <div>
-                                    <h4 className="text-sm font-black text-gray-900 mb-2">Weakest driver</h4>
+                                    <h4 className="text-sm font-black text-gray-900 mb-2">Weakest driver <PageHelp section="driver"/></h4>
                                     <div className="flex flex-wrap gap-2">
                                       {(dishDetail.dimensionAverages ?? []).map((x: any) => (
                                         <span key={x.key} className="inline-flex items-center px-3 py-1 rounded-full border border-gray-200 bg-white text-xs font-black text-gray-800">
-                                          {x.label}: {x.avg ?? "—"}
+                                          {x.label}: {x.avg ?? "-"}
                                         </span>
                                       ))}
                                     </div>
                                     <p className="text-sm text-gray-500 mt-3">
-                                      Weakest: <span className="font-black text-gray-900">{dishDetail.weakestDimension?.label ?? "—"}</span>
-                                      {" "}({dishDetail.weakestDimension?.avg ?? "—"}/5)
+                                      Weakest: <span className="font-black text-gray-900">{dishDetail.weakestDimension?.label ?? "-"}</span>
+                                      {" "}({dishDetail.weakestDimension?.avg ?? "-"}/5)
                                     </p>
                                   </div>
                                 </div>
 
                                 <div className="mt-6">
-                                  <h4 className="text-sm font-black text-gray-900 mb-2">Dish trend</h4>
+                                  <h4 className="text-sm font-black text-gray-900 mb-2">Dish trend <PageHelp section="dish-trend"/></h4>
                                   <div className="h-[240px] w-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                       <AreaChart
@@ -1845,7 +1845,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                         <CartesianGrid vertical={false} stroke="#f3f4f6" strokeDasharray="3 3" />
                                         <Tooltip
                                           contentStyle={{ borderRadius: "16px", border: "none", boxShadow: "0 10px 25px -5px rgb(0 0 0 / 0.1)" }}
-                                          formatter={(value: any) => [`${value ?? "—"}`, "Avg overall (dish)"]}
+                                          formatter={(value: any) => [`${value ?? "-"}`, "Avg overall (dish)"]}
                                           labelFormatter={(label: any) => `Snapshot: ${label}`}
                                         />
                                         <Area
@@ -1864,7 +1864,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
 
                                 {/* Raw examples for drill-down */}
                                 <div className="mt-6">
-                                  <h4 className="text-sm font-black text-gray-900 mb-2">Recent submissions</h4>
+                                  <h4 className="text-sm font-black text-gray-900 mb-2">Recent submissions <PageHelp section="recent-reviews"/></h4>
                                   <div className="space-y-2 max-h-[180px] overflow-y-auto pr-1">
                                     {(dishDetail.sampleEvents ?? []).length === 0 ? (
                                       <p className="text-sm text-gray-500">No recent submissions found for this dish.</p>
@@ -1878,8 +1878,8 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                             <p className="text-xs font-black text-gray-500 uppercase tracking-wider">{ev.createdAt}</p>
                                             <p className="text-sm font-black text-gray-900">Overall: {ev.overallRating}/5</p>
                                             <p className="text-xs text-gray-600 mt-1">
-                                              Food {ev.ratings?.food ?? "—"} · Service {ev.ratings?.service ?? "—"} · Ambience{" "}
-                                              {ev.ratings?.ambience ?? "—"} · Value {ev.ratings?.value ?? "—"}
+                                              Food {ev.ratings?.food ?? "-"} · Service {ev.ratings?.service ?? "-"} · Ambience{" "}
+                                              {ev.ratings?.ambience ?? "-"} · Value {ev.ratings?.value ?? "-"}
                                             </p>
                                             <p className="text-[11px] text-gray-500 mt-2 font-bold">
                                               {ev.feedbackMode === "ENHANCED" ? "Enhanced" : "Normal"} · Issue dishes: {(ev.issueDishIds ?? []).length}
@@ -1888,7 +1888,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                           <div className="text-right">
                                             <p className="text-[11px] font-bold text-gray-500">Selected dishes</p>
                                             <p className="text-xs font-black text-gray-900 mt-1">
-                                              {(ev.favoriteDishIds ?? []).length > 0 ? `${ev.favoriteDishIds.length} dish(s)` : "—"}
+                                              {(ev.favoriteDishIds ?? []).length > 0 ? `${ev.favoriteDishIds.length} dish(s)` : "-"}
                                             </p>
                                             <p className="text-[11px] font-bold text-gray-500 mt-2">Micro details</p>
                                             <p className="text-xs font-black text-gray-900 mt-1">
@@ -1922,7 +1922,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                             <div className="flex items-start justify-between gap-4">
                               <div>
                                 <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Feedback feed</p>
-                                <h3 className="text-2xl font-black text-gray-900 mt-1">Raw submissions</h3>
+                                <h3 className="text-2xl font-black text-gray-900 mt-1">Raw submissions <PageHelp section="raw-reviews"/></h3>
                                 <p className="text-sm text-gray-500 mt-1">
                                   Every feedback entry customers submitted in the selected time window.
                                 </p>
@@ -1971,13 +1971,13 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                                     {s.feedbackMode === "ENHANCED" ? "Enhanced" : "Normal"} feedback
                                                   </p>
                                                   <p className="text-xs text-gray-600 mt-1">
-                                                    Food {s.ratings?.food ?? "—"} · Service {s.ratings?.service ?? "—"} · Ambience{" "}
-                                                    {s.ratings?.ambience ?? "—"} · Value {s.ratings?.value ?? "—"}
+                                                    Food {s.ratings?.food ?? "-"} · Service {s.ratings?.service ?? "-"} · Ambience{" "}
+                                                    {s.ratings?.ambience ?? "-"} · Value {s.ratings?.value ?? "-"}
                                                   </p>
                                                 </div>
                                                 <div className="text-right">
                                                   <p className="text-xs font-bold text-gray-500">Overall</p>
-                                                  <p className="text-lg font-black text-gray-900 mt-1">{s.overallRating ?? "—"}/5</p>
+                                                  <p className="text-lg font-black text-gray-900 mt-1">{s.overallRating ?? "-"}/5</p>
                                                 </div>
                                               </div>
 
@@ -1994,7 +1994,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                                       </span>
                                                     ))
                                                   ) : (
-                                                    <span className="text-xs font-bold text-gray-400">—</span>
+                                                    <span className="text-xs font-bold text-gray-400">-</span>
                                                   )}
                                                 </div>
                                               </div>
@@ -2020,7 +2020,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                                 <div className="flex flex-wrap gap-2 mt-2">
                                                   {Object.entries(s.microIssues ?? {}).filter(([, arr]: any) => Array.isArray(arr) && arr.length > 0).length ===
                                                   0 ? (
-                                                    <span className="text-xs font-bold text-gray-400">—</span>
+                                                    <span className="text-xs font-bold text-gray-400">-</span>
                                                   ) : (
                                                     Object.entries(s.microIssues ?? {})
                                                       .filter(([, arr]: any) => Array.isArray(arr) && arr.length > 0)
@@ -2060,25 +2060,25 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                              return (
                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
                              <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex flex-col min-h-[140px]">
-                               <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Members</p>
+                               <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Members <PageHelp section="customers-count"/></p>
                                <p className="text-3xl font-black text-gray-900 mt-2 tabular-nums">{totalMem.toLocaleString()}</p>
                                <p className="text-sm text-gray-500 font-medium mt-1">
                                  Avg Health Score:{" "}
                                  <span className={`font-black ${healthScoreColor(ss?.avgHealthScore ?? null)}`}>
-                                   {ss?.avgHealthScore ?? "—"}
+                                   {ss?.avgHealthScore ?? "-"}
                                  </span>
                                  <span className="text-gray-400"> / 100</span>
                                </p>
                              </div>
                              <div className="rounded-2xl p-5 border border-amber-100/80 shadow-sm bg-gradient-to-br from-amber-50/90 to-white flex flex-col min-h-[140px]">
-                               <p className="text-xs font-black text-amber-900 uppercase tracking-wider">Needs Attention + Dormant</p>
+                               <p className="text-xs font-black text-amber-900 uppercase tracking-wider">Needs Attention + Dormant <PageHelp section="at-risk"/></p>
                                <p className="text-3xl font-black text-amber-950 mt-2 tabular-nums">{ss?.needsAttentionCount ?? 0}</p>
                                <p className="text-sm text-amber-900/85 font-medium mt-1">
-                                 {totalMem > 0 ? ((ss?.needsAttentionCount ?? 0) / totalMem * 100).toFixed(0) : 0}% of your base — win-back candidates
+                                 {totalMem > 0 ? ((ss?.needsAttentionCount ?? 0) / totalMem * 100).toFixed(0) : 0}% of your base. win-back candidates
                                </p>
                              </div>
                              <div className="rounded-2xl p-5 border border-red-100/80 shadow-sm bg-gradient-to-br from-red-50/60 to-white flex flex-col min-h-[140px]">
-                               <p className="text-xs font-black text-red-800 uppercase tracking-wider">Revenue at risk (90d)</p>
+                               <p className="text-xs font-black text-red-800 uppercase tracking-wider">Revenue at risk (90d) <PageHelp section="risk-estimate"/></p>
                                <p className="text-3xl font-black text-red-900 mt-2 tabular-nums">
                                  ₹{(ss?.revenueAtRisk ?? 0).toLocaleString()}
                                </p>
@@ -2095,7 +2095,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                             <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
                               <div className="flex items-center justify-between mb-4">
                                 <div>
-                                  <h4 className="text-sm font-black text-gray-900">Health Score distribution</h4>
+                                  <h4 className="text-sm font-black text-gray-900">Health Score distribution <PageHelp section="health-dist"/></h4>
                                   <p className="text-xs text-gray-500 font-medium mt-0.5">How your members are spread across engagement bands</p>
                                 </div>
                               </div>
@@ -2157,7 +2157,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                             <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
                               <div className="flex items-start justify-between mb-4 gap-4">
                                 <div>
-                                  <h4 className="text-sm font-black text-gray-900">Health Score trend over time</h4>
+                                  <h4 className="text-sm font-black text-gray-900">Health Score trend over time <PageHelp section="health-trend"/></h4>
                                   <p className="text-xs text-gray-500 font-medium mt-0.5">
                                     Is engagement getting better or worse?
                                   </p>
@@ -2195,9 +2195,9 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                           }
 
                                   const deltaAvgText =
-                                    deltaAvg == null ? "—" : `${deltaAvg > 0 ? "+" : ""}${deltaAvg}`
+                                    deltaAvg == null ? "-" : `${deltaAvg > 0 ? "+" : ""}${deltaAvg}`
                                   const deltaNeedsText =
-                                    deltaNeedsAttention == null ? "—" : `${deltaNeedsAttention > 0 ? "+" : ""}${deltaNeedsAttention}`
+                                    deltaNeedsAttention == null ? "-" : `${deltaNeedsAttention > 0 ? "+" : ""}${deltaNeedsAttention}`
 
                                   return (
                                     <div className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border ${cfg.badgeBorder} ${cfg.badgeBg} ${cfg.badgeText}`}>
@@ -2249,7 +2249,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                             <p className="text-xs text-gray-600 mt-1">
                                               Avg Health Score:{" "}
                                               <span className="font-black text-gray-900">
-                                                {row?.avgHealthScore == null ? "—" : row.avgHealthScore}
+                                                {row?.avgHealthScore == null ? "-" : row.avgHealthScore}
                                               </span>
                                             </p>
                                             <p className="text-xs text-gray-600">
@@ -2280,7 +2280,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
 
                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                              <div>
-                               <h3 className="text-xl font-black text-gray-900 tracking-tight">Customer segmentation</h3>
+                               <h3 className="text-xl font-black text-gray-900 tracking-tight">Customer segmentation <PageHelp section="segmentation"/></h3>
                                <p className="text-sm text-gray-500 font-medium mt-1">Filter, export, or send a campaign for the current audience.</p>
                              </div>
                              <div className="flex flex-wrap gap-3">
@@ -2451,14 +2451,14 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                         <p className="text-xs text-gray-500 font-medium tabular-nums truncate">{String(customer.phone ?? "")}</p>
                                       </div>
                                       <span className={`shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-2xl text-sm font-black ${healthScoreBg(hs)} ${healthScoreColor(hs)}`}>
-                                        {hs !== null ? hs : "—"}
+                                        {hs !== null ? hs : "-"}
                                       </span>
                                     </div>
 
                                     <div className="mt-3 flex flex-wrap items-center gap-2">
                                       <SegmentBadge name={seg} />
                                       <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border border-gray-200 bg-white text-gray-800">
-                                        {String(customer.tier ?? "—")}
+                                        {String(customer.tier ?? "-")}
                                       </span>
                                     </div>
 
@@ -2553,12 +2553,12 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                        </td>
                                        <td className="px-5 py-3 align-top text-center">
                                          <span className={`inline-flex items-center justify-center w-10 h-10 rounded-xl text-sm font-black ${healthScoreBg(hs)} ${healthScoreColor(hs)}`}>
-                                           {hs !== null ? hs : "—"}
+                                           {hs !== null ? hs : "-"}
                                          </span>
                                        </td>
                                        <td className="px-5 py-3 align-top">
                                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border border-gray-200 bg-white text-gray-800">
-                                           {String(customer.tier ?? "—")}
+                                           {String(customer.tier ?? "-")}
                                          </span>
                                        </td>
                                        <td className="px-5 py-3 align-top">
@@ -2621,9 +2621,9 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                      <div className="animate-in fade-in duration-300">
                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                          <div>
-                           <h3 className="text-2xl font-black text-gray-900 tracking-tight">Voucher offers</h3>
+                           <h3 className="text-2xl font-black text-gray-900 tracking-tight">Voucher offers <PageHelp section="voucher-section"/></h3>
                            <p className="text-sm text-gray-500 font-medium mt-1 max-w-xl">
-                             Design offers with clear rules, validity windows, and optional scarcity — customers claim a code in the app.
+                             Design offers with clear rules, validity windows, and optional scarcity. customers claim a code in the app.
                            </p>
                          </div>
                          <div className="flex flex-wrap gap-2">
@@ -2664,7 +2664,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                              <Sparkles className="w-12 h-12 text-primary-300 mx-auto mb-4" />
                              <p className="font-black text-gray-900 text-lg mb-2">No vouchers yet</p>
                              <p className="text-gray-500 font-medium text-sm mb-6 max-w-md mx-auto">
-                               Create percent-off, flat discounts, free items, or bonus points — with “valid tonight” or “7 days” code windows.
+                               Create percent-off, flat discounts, free items, or bonus points. with “valid tonight” or “7 days” code windows.
                              </p>
                              <button
                                type="button"
@@ -2705,6 +2705,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                  <div className="min-w-0 flex-1">
                                    <div className="flex flex-wrap items-center gap-2 mb-2">
                                      <h4 className="font-black text-lg text-gray-900 truncate">{o.name}</h4>
+                                     <PageHelp section="offer-card"/>
                                      {o.isActive ? (
                                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">
                                          Live
@@ -2813,7 +2814,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                         const current=buildProgramFormFromRestaurant(dashboardData?.restaurant)
                         const preview=(rule:ProgramFormState)=>{
                           const tier=[...rule.tiers].sort((a,b)=>b.minPoints-a.minPoints).find(t=>t.minPoints<=Number(sampleLifetime))
-                          if(!tier||!sampleLifetime||Number(sampleLifetime)<0||Number(sampleBill)<=0||Number(sampleBill)>1000000||rule.currencyUnit<=0||rule.pointsPerCurrencyUnit<=0||tier.multiplier<=0)return "—"
+                          if(!tier||!sampleLifetime||Number(sampleLifetime)<0||Number(sampleBill)<=0||Number(sampleBill)>1000000||rule.currencyUnit<=0||rule.pointsPerCurrencyUnit<=0||tier.multiplier<=0)return "-"
                           return earn(Number(sampleBill),rule,tier.multiplier).points
                         }
                         const earnedPreview=preview(p)
@@ -2821,14 +2822,14 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                           <>
                             <div className="flex items-center justify-between mb-6">
                               <div>
-                                <h3 className="text-2xl font-black text-gray-900 tracking-tight">Program Builder</h3>
+                                <h3 className="text-2xl font-black text-gray-900 tracking-tight">Program Builder <PageHelp section="program-builder"/></h3>
                                 <p className="text-sm text-gray-500 font-medium mt-1">
                                   Configure loyalty rules with guided controls and live customer-facing previews.
                                 </p>
                               </div>
                             </div>
                             <section className="rv-tool">
-                              <h3 className="font-black text-lg">Compare earnings</h3>
+                              <h3 className="font-black text-lg">Compare earnings <PageHelp section="earn-preview"/></h3>
                               <p>Test a returning visit without saving changes. Excludes bonuses and free milestones.</p>
                               <div className="grid sm:grid-cols-2 gap-3">
                               <label>Sample bill (₹)<input type="number" min="1" max="1000000" value={sampleBill} onChange={e=>setSampleBill(e.target.value)}/></label>
@@ -2853,7 +2854,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                               <div className="xl:col-span-2 bg-white rounded-3xl p-6 border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.03)] space-y-6">
                                 <section className="rounded-2xl border border-gray-100 p-4">
-                                  <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">1) Earning rules</p>
+                                  <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">1) Earning rules <PageHelp section="earning-rules"/></p>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     <div>
                                       <label className="text-xs font-bold text-gray-500 block mb-1">Points</label>
@@ -2888,7 +2889,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                 </section>
 
                                 <section className="rounded-2xl border border-gray-100 p-4">
-                                  <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">2) Welcome bonus</p>
+                                  <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">2) Welcome bonus <PageHelp section="welcome"/></p>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     <div>
                                       <label className="text-xs font-bold text-gray-500 block mb-1">Bonus points</label>
@@ -2920,7 +2921,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
 
                                 <section className="rounded-2xl border border-gray-100 p-4">
                                   <div className="flex items-center justify-between mb-3">
-                                    <p className="text-xs font-black text-gray-400 uppercase tracking-wider">3) Tiers</p>
+                                    <p className="text-xs font-black text-gray-400 uppercase tracking-wider">3) Tiers <PageHelp section="tiers"/></p>
                                     <button
                                       type="button"
                                       onClick={addTierRow}
@@ -2986,7 +2987,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                 </section>
 
                                 <section className="rounded-2xl border border-gray-100 p-4">
-                                  <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">4) Milestones</p>
+                                  <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">4) Milestones <PageHelp section="milestones"/></p>
                                   <label className="inline-flex items-center gap-2 text-sm font-bold text-gray-700 mb-3">
                                     <input
                                       type="checkbox"
@@ -3052,7 +3053,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                               </div>
 
                               <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.03)] h-max sticky top-6">
-                                <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">Live preview</p>
+                                <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">Live preview <PageHelp section="live-preview"/></p>
                                 <div className="space-y-3 text-sm">
                                   <div className="rounded-xl border border-primary-100 bg-primary-50 p-3">
                                     <p className="text-xs text-gray-500 font-bold uppercase tracking-wider">Points earning</p>
@@ -3109,7 +3110,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                            )}
                            <div className="flex items-center justify-between mb-6">
                                <div>
-                                 <h3 className="text-xl font-bold text-gray-900">Rewards Manager</h3>
+                                 <h3 className="text-xl font-bold text-gray-900">Rewards Manager <PageHelp section="reward-manager"/></h3>
                                  <p className="text-sm text-gray-500 font-medium mt-1">Active rewards appear in the customer wallet.</p>
                                </div>
                                <button
@@ -3146,7 +3147,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                                                 <span className="bg-gray-100 text-gray-500 text-xs font-bold px-2 py-1 rounded-lg">Inactive</span>
                                             )}
                                         </div>
-                                        <h4 className="font-bold text-gray-900 mb-1">{reward.name}</h4>
+                                        <h4 className="font-bold text-gray-900 mb-1">{reward.name} <PageHelp section="reward-card"/></h4>
                                         <p className="text-xs text-gray-500 flex-1 mb-4 line-clamp-3">
                                           {reward.description || `Redeem for ${reward.pointsCost} pts`}
                                         </p>
@@ -3195,7 +3196,7 @@ export default function DashboardPage({ params }: { params: Promise<{ "restauran
                            <div className="w-20 h-20 bg-primary-50 border border-primary-100 rounded-3xl shadow-sm flex items-center justify-center text-primary-400 mb-6">
                                <BarChart2 className="w-10 h-10" />
                            </div>
-                           <h3 className="text-2xl font-black text-gray-900 mb-2 tracking-tight">Platform Benchmarks</h3>
+                           <h3 className="text-2xl font-black text-gray-900 mb-2 tracking-tight">Platform Benchmarks <PageHelp section="benchmarks"/></h3>
                            <p className="text-gray-500 max-w-md mx-auto font-medium leading-relaxed mb-6">Compare your metrics anonymously against similar restaurants in your category and city. <br/><br/><span className="bg-gray-100 px-3 py-1 rounded-full text-xs font-bold text-gray-500">Coming soon in Phase 2</span>.</p>
                        </div>
                    )}

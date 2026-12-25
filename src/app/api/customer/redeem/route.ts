@@ -53,7 +53,7 @@ export async function POST(req: Request) {
       membershipId: membership.id,
       restaurantId: restaurant.id,
       kind: "OFFER",
-      title: `Reward code ready — ${reward.name}`,
+      title: `Reward code ready. ${reward.name}`,
       body: `Show this code at checkout to redeem “${reward.name}”. Your points will be deducted when staff validates it.`,
       ctaLabel: "Open wallet",
       ctaHref: `/c/${restaurant.id}`,
